@@ -120,7 +120,7 @@ final class PhoneRemote {
 		l.setGravity(Gravity.CENTER);
 		int pad = px(10);
 		l.setPadding(pad, pad, pad, pad);
-		l.setBackground(round(0x99000000, px(40)));
+		l.setBackground(round(0xE6111114, px(40)));
 
 		var back = textButton("10 «");
 		back.setOnClickListener(v -> {
@@ -136,7 +136,7 @@ final class PhoneRemote {
 		plp.setMargins(px(16), 0, px(16), 0);
 		play.setLayoutParams(plp);
 		play.setPadding(px(14), px(14), px(14), px(14));
-		play.setBackground(round(0x33FFFFFF, s / 2));
+		play.setBackground(round(0xFF7C3AED, s / 2));
 		play.setOnClickListener(v -> {
 			playPause();
 			scheduleHide();
@@ -162,7 +162,7 @@ final class PhoneRemote {
 		t.setGravity(Gravity.CENTER);
 		int s = px(64);
 		t.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-		t.setBackground(round(0x33FFFFFF, s / 2));
+		t.setBackground(round(0xFF18181C, s / 2));
 		return t;
 	}
 

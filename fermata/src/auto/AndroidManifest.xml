@@ -108,6 +108,24 @@
             android:exported="true"
             tools:ignore="ExportedService" />
 
+        <activity
+            android:name="me.aap.fermata.auto.RaosHomeActivity"
+            android:exported="true"
+            android:label="@string/app_name_auto"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="me.aap.fermata.ui.activity.MainActivity"
+            tools:node="merge">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.FileProvider"

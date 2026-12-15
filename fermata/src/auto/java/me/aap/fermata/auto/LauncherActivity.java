@@ -91,7 +91,11 @@ public class LauncherActivity extends AppCompatActivity {
 		MainActivityDelegate.setTheme(this, true);
 		setRequestedOrientation();
 		var v = new AppListView(this);
-		setContentView(v);
+		var root = new FrameLayout(this);
+		root.setBackgroundColor(0xFF09090B);
+		root.addView(v);
+		setContentView(root);
+		getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF09090B));
 		var w = getWindow();
 		w.addFlags(
 				FLAG_KEEP_SCREEN_ON | FLAG_TURN_SCREEN_ON | FLAG_DISMISS_KEYGUARD | FLAG_SHOW_WHEN_LOCKED);
@@ -168,10 +172,7 @@ public class LauncherActivity extends AppCompatActivity {
 		}
 
 		private Drawable loadIcon(@DrawableRes int id) {
-			var color =
-					MaterialColors.getColor(getContext(),
-							com.google.android.material.R.attr.colorOnSecondary,
-							0);
+			var color = 0xFFC4B5FD;
 			var icon = ResourcesCompat.getDrawable(getResources(), id, getContext().getTheme());
 			assert icon != null;
 			icon.setColorFilter(color, PorterDuff.Mode.SRC_IN);
@@ -248,7 +249,8 @@ public class LauncherActivity extends AppCompatActivity {
 			var margin = width * 0.3f / (span + 1);
 			iconSize = (int) ((width / span) - margin);
 			marginH = (int) (margin / 2);
-			var lp = new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT);
+			var lp = new FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT,
+					android.view.Gravity.CENTER);
 			lp.setMargins(marginH, marginV, marginH, marginV);
 			setLayoutParams(lp);
 			setLayoutManager(new GridLayoutManager(ctx, span));
@@ -345,6 +347,7 @@ public class LauncherActivity extends AppCompatActivity {
 				text.setGravity(Gravity.CENTER);
 				text.setEllipsize(TextUtils.TruncateAt.END);
 				text.setCompoundDrawablePadding(toIntPx(getContext(), 5));
+				text.setTextColor(0xFFFAFAFA);
 			}
 
 			void setAppInfo(AppInfo appInfo) {
