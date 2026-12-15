@@ -598,6 +598,7 @@ public class MirrorDisplay {
 			if (event.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER) return false;
 			Log.d("Temporary restoring brightness and rotation due to event ", event);
 			dimAndRotate.schedule(30000);
+			if (remote != null) remote.expand();
 			var ctx = getContext();
 			restoreBrightness(ctx);
 			restoreAccelRotation(ctx);

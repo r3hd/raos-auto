@@ -43,23 +43,21 @@ import me.aap.utils.log.Log;
 
 /**
  * Floating video controls in the middle of the phone screen, shown while the mirror runs:
- * back 10 s, play / pause, forward 10 s. They hide after a few seconds of no use and leave a
- * small dot at the bottom of the screen; tap the dot to bring them back.
+ * back 10 s, play / pause, forward 10 s. They show for a few seconds after the phone screen is
+ * touched and then hide, so they stay off the car screen while a video plays.
  * <p>
  * Seeking uses the playing app's media session (YouTube, etc.), which needs notification
  * access for Fermata. Without it, the buttons send media keys instead.
  */
 final class PhoneRemote {
 	private static final long SEEK_MS = 10_000;
-	private static final long HIDE_AFTER_MS = 5_000;
+	private static final long HIDE_AFTER_MS = 4_000;
 	private final Context ctx;
 	private final WindowManager wm;
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private final Runnable hide = this::collapse;
 	private LinearLayout panel;
-	private View dot;
 	private WindowManager.LayoutParams panelLp;
-	private WindowManager.LayoutParams dotLp;
 
 	PhoneRemote(Context ctx) {
 		this.ctx = ctx;
@@ -71,13 +69,8 @@ final class PhoneRemote {
 		try {
 			panel = createPanel();
 			panelLp = params(Gravity.CENTER, 0);
+			panel.setVisibility(View.GONE);
 			wm.addView(panel, panelLp);
-
-			dot = createDot();
-			dotLp = params(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, px(24));
-			wm.addView(dot, dotLp);
-			dot.setVisibility(View.GONE);
-			scheduleHide();
 		} catch (Exception err) {
 			Log.e(err, "Failed to show phone remote");
 			remove();
@@ -93,13 +86,6 @@ final class PhoneRemote {
 			}
 			panel = null;
 		}
-		if (dot != null) {
-			try {
-				wm.removeView(dot);
-			} catch (Exception ignore) {
-			}
-			dot = null;
-		}
 	}
 
 	private WindowManager.LayoutParams params(int gravity, int y) {
@@ -111,17 +97,15 @@ final class PhoneRemote {
 		return lp;
 	}
 
-	private void expand() {
+	void expand() {
 		if (panel == null) return;
 		panel.setVisibility(View.VISIBLE);
-		if (dot != null) dot.setVisibility(View.GONE);
 		scheduleHide();
 	}
 
 	private void collapse() {
 		if (panel == null) return;
 		panel.setVisibility(View.GONE);
-		if (dot != null) dot.setVisibility(View.VISIBLE);
 	}
 
 	private void scheduleHide() {
@@ -180,17 +164,6 @@ final class PhoneRemote {
 		t.setLayoutParams(new LinearLayout.LayoutParams(s, s));
 		t.setBackground(round(0x33FFFFFF, s / 2));
 		return t;
-	}
-
-	private View createDot() {
-		var d = new View(ctx);
-		int s = px(36);
-		d.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-		d.setMinimumWidth(s);
-		d.setMinimumHeight(s);
-		d.setBackground(round(0x88FFFFFF, s / 2));
-		d.setOnClickListener(v -> expand());
-		return d;
 	}
 
 	private static GradientDrawable round(int color, int radius) {

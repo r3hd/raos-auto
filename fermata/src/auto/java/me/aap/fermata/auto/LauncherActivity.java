@@ -66,8 +66,7 @@ import me.aap.utils.ui.view.MovableRecyclerViewAdapter;
 public class LauncherActivity extends AppCompatActivity {
 	public static final String INTENT_EXTRA_MODE = "fermata.mirror.mode";
 	private static final Pref<Supplier<String[]>> AA_LAUNCHER_APPS = Pref.sa("AA_LAUNCHER_APPS",
-			() -> new String[]{FermataApplication.get().getPackageName(), "com.android.chrome",
-					"com.google.android.gm", "com.google.android.apps.maps", "com.google.android.youtube"});
+			() -> new String[]{"com.google.android.youtube", "net.mbc.shahid", "com.android.chrome"});
 	private static LauncherActivity activeInstance;
 
 	static LauncherActivity getActiveInstance() {

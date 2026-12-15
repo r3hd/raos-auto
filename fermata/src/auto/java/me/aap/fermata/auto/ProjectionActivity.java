@@ -138,8 +138,8 @@ public class ProjectionActivity extends ActivityBase {
 
 	private FutureSupplier<Intent> requestScreenCapturePermission() {
 		Log.i("Requesting screen cast permission");
-		// Let the user pick "A single app" (e.g. YouTube), so that only that app is shown on the
-		// car screen and the phone remote controls stay on the phone. No auto-click here.
+		AccessibilityEventDispatcherService.autoClickOnButton(
+				getString(R.string.media_projection_action_text));
 		var mm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
 		return startActivityForResult(mm::createScreenCaptureIntent);
 	}
