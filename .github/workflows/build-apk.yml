@@ -1,0 +1,67 @@
+name: Build RaOS Auto
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Signing key (optional secrets)
+        run: |
+          [ -z "${{ secrets.CI_KEYSTORE }}" ] && exit 0
+          echo "${{ secrets.CI_KEYSTORE }}" | base64 -d > keystore.jks
+          cat > local.properties <<EOP
+          storeFile=$(pwd)/keystore.jks
+          keyAlias=${{ secrets.CI_ALIAS }}
+          keyPassword=${{ secrets.CI_KEY_PWD }}
+          storePassword=${{ secrets.CI_KEYSTORE_PWD }}
+          EOP
+
+      - name: Build APK
+        env:
+          NO_GS: true
+        run: |
+          chmod +x gradlew
+          ./gradlew fermata:packageAutoReleaseUniversalApk -PABI=arm64-v8a "-PAPP_NAME=RaOS Auto" --build-cache
+          mkdir -p dist
+          cp fermata/build/outputs/apk_from_bundle/autoRelease/*.apk dist/RaOS-Auto.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RaOS-Auto
+          path: dist/RaOS-Auto.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: RaOS Auto (latest)
+          body: "RaOS Auto, based on Fermata Auto by Andrey Pavlenko (GPL-3.0). Install RaOS-Auto.apk on the phone."
+          prerelease: false
+          make_latest: true
+          files: dist/RaOS-Auto.apk
