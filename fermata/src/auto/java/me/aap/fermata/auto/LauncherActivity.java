@@ -21,8 +21,9 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
 import android.graphics.PorterDuff;
-import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -57,17 +58,24 @@ import java.util.Objects;
 import me.aap.fermata.FermataApplication;
 import me.aap.fermata.R;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
-import me.aap.fermata.ui.activity.MainActivityPrefs;
 import me.aap.utils.collection.CollectionUtils;
-import me.aap.utils.function.Supplier;
-import me.aap.utils.pref.PreferenceStore.Pref;
 import me.aap.utils.ui.view.MovableRecyclerViewAdapter;
 
 public class LauncherActivity extends AppCompatActivity {
 	public static final String INTENT_EXTRA_MODE = "fermata.mirror.mode";
-	private static final Pref<Supplier<String[]>> AA_LAUNCHER_APPS = Pref.sa("AA_LAUNCHER_APPS",
-			() -> new String[]{"com.google.android.youtube", "net.mbc.shahid", "com.android.chrome"});
 	private static LauncherActivity activeInstance;
+	private static Runnable onChange;
+	private HomeView home;
+
+	/** Told when the home comes to the phone's front or leaves it. */
+	static void setOnChange(@Nullable Runnable r) {
+		onChange = r;
+	}
+
+	private static void setActive(@Nullable LauncherActivity a) {
+		activeInstance = a;
+		if (onChange != null) onChange.run();
+	}
 
 	static LauncherActivity getActiveInstance() {
 		return activeInstance;
@@ -90,11 +98,7 @@ public class LauncherActivity extends AppCompatActivity {
 
 		MainActivityDelegate.setTheme(this, true);
 		setRequestedOrientation();
-		var v = new AppListView(this);
-		var root = new FrameLayout(this);
-		root.setBackgroundColor(0xFF09090B);
-		root.addView(v);
-		setContentView(root);
+		setContentView(home = new HomeView(this, true));
 		getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF09090B));
 		var w = getWindow();
 		w.addFlags(
@@ -103,11 +107,9 @@ public class LauncherActivity extends AppCompatActivity {
 		getOnBackPressedDispatcher().addCallback(new OnBackPressedCallback(true) {
 			@Override
 			public void handleOnBackPressed() {
-				if (v.selectApps != null) v.selectApps();
+				home.back();
 			}
 		});
-		FermataApplication.get().getHandler()
-				.postDelayed(() -> v.configure(this, getResources().getConfiguration()), 1000);
 	}
 
 	@Override
@@ -119,14 +121,15 @@ public class LauncherActivity extends AppCompatActivity {
 	@Override
 	protected void onResume() {
 		super.onResume();
-		activeInstance = this;
+		if (home != null) home.reload();
+		setActive(this);
 		setRequestedOrientation();
 	}
 
 	@Override
 	protected void onPause() {
 		super.onPause();
-		activeInstance = null;
+		if (activeInstance == this) setActive(null);
 	}
 
 	private void setRequestedOrientation() {
@@ -134,6 +137,73 @@ public class LauncherActivity extends AppCompatActivity {
 		setRequestedOrientation(
 				land ? SCREEN_ORIENTATION_SENSOR_LANDSCAPE :
 						SCREEN_ORIENTATION_SENSOR_PORTRAIT);
+	}
+
+	/**
+	 * The car's home: the system's night sky, the approved logo in the middle and the apps on a
+	 * glass dock below it. While apps are being chosen the logo steps aside and the list fills the
+	 * screen.
+	 */
+	static final class HomeView extends FrameLayout {
+		private final AppCompatImageView logo;
+		private final AppListView list;
+
+		HomeView(Context ctx, boolean withSky) {
+			super(ctx);
+			list = new AppListView(ctx);
+			setLayoutDirection(LAYOUT_DIRECTION_LOCALE);
+
+			if (withSky) addView(new SpaceView(ctx), new LayoutParams(MATCH_PARENT, MATCH_PARENT));
+
+			logo = new AppCompatImageView(ctx);
+			logo.setImageResource(R.drawable.raos_logo);
+			logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+			logo.setContentDescription("RaOS Solutions Factory");
+			addView(logo);
+
+			var glass = new GradientDrawable();
+			glass.setColor(0xB30E0E18);
+			glass.setCornerRadius(toPx(ctx, 20));
+			glass.setStroke(Math.max(1, toIntPx(ctx, 1)), 0x29C4B5FD);
+			list.setBackground(glass);
+			list.setClipToOutline(true);
+			addView(list);
+		}
+
+		/** Leaves the choosing of apps, keeping what was chosen. */
+		boolean back() {
+			if (list.selectApps == null) return false;
+			list.selectApps();
+			return true;
+		}
+
+		/** Reads the list again: it may have been changed on the phone, or on the car. */
+		void reload() {
+			if (list.selectApps == null) list.reload();
+		}
+
+		@Override
+		protected void onMeasure(int widthSpec, int heightSpec) {
+			int w = MeasureSpec.getSize(widthSpec);
+			int h = MeasureSpec.getSize(heightSpec);
+			boolean choosing = list.selectApps != null;
+			int gap = Math.min(w, h) / 18;
+			logo.setVisibility(choosing ? GONE : VISIBLE);
+
+			// The apps never take more than half the height, so the logo always has its place
+			list.fit(w - 2 * gap, choosing ? h - 2 * gap : h / 2, choosing);
+			var dock = (LayoutParams) list.getLayoutParams();
+			dock.gravity = Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM;
+			dock.bottomMargin = gap;
+
+			var lp = (LayoutParams) logo.getLayoutParams();
+			int free = h - dock.height - 2 * gap;
+			lp.width = Math.min(w - 4 * gap, w > h ? w / 2 : w * 3 / 4);
+			lp.height = Math.min(free - gap, lp.width * 562 / 1024);
+			lp.gravity = Gravity.CENTER_HORIZONTAL | Gravity.TOP;
+			lp.topMargin = Math.max(0, (h - dock.height - gap - lp.height) / 2);
+			super.onMeasure(widthSpec, heightSpec);
+		}
 	}
 
 	private static final class AppListView extends RecyclerView {
@@ -149,26 +219,28 @@ public class LauncherActivity extends AppCompatActivity {
 		private int marginH;
 		private final int marginV;
 		private final int textMargin;
+		private final int textHeight;
+		private final Typeface font;
 
 		public AppListView(@NonNull Context ctx) {
 			super(ctx);
 			apps = loadAppList();
 			animation = AnimationUtils.loadAnimation(ctx, me.aap.utils.R.anim.button_press);
-			addIcon = loadIcon(R.drawable.add_circle);
+			addIcon = loadIcon(R.drawable.raos_plus);
 			marginV = toIntPx(ctx, 20) / 2;
 			textMargin = toIntPx(ctx, 5);
-			configure(ctx, getResources().getConfiguration());
+			font = ResourcesCompat.getFont(ctx, R.font.readex_regular);
+			var paint = new MaterialTextView(ctx);
+			paint.setTypeface(font);
+			textHeight = paint.getLineHeight() + toIntPx(ctx, 4);
+			setLayoutManager(new GridLayoutManager(ctx, 1));
+			setLayoutParams(new FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT));
+			setOverScrollMode(OVER_SCROLL_NEVER);
 
 			var adapter = new AppListAdapter();
 			ItemTouchHelper h = new ItemTouchHelper(adapter.getItemTouchCallback());
 			setAdapter(adapter);
 			h.attachToRecyclerView(this);
-		}
-
-		@Override
-		protected void onConfigurationChanged(Configuration newConfig) {
-			super.onConfigurationChanged(newConfig);
-			configure(getContext(), newConfig);
 		}
 
 		private Drawable loadIcon(@DrawableRes int id) {
@@ -180,7 +252,7 @@ public class LauncherActivity extends AppCompatActivity {
 		}
 
 		private List<AppInfo> loadAppList() {
-			var selectedApps = MainActivityPrefs.get().getStringArrayPref(AA_LAUNCHER_APPS);
+			var selectedApps = CarApps.get();
 			var apps = new ArrayList<AppInfo>(selectedApps.length + 1);
 			var pm = getContext().getPackageManager();
 			var allApps = loadAllAppList(pm);
@@ -213,6 +285,13 @@ public class LauncherActivity extends AppCompatActivity {
 			return apps;
 		}
 
+		@SuppressLint("NotifyDataSetChanged")
+		private void reload() {
+			apps.clear();
+			apps.addAll(loadAppList());
+			Objects.requireNonNull(getAdapter()).notifyDataSetChanged();
+		}
+
 		private List<ResolveInfo> loadAllAppList(PackageManager pm) {
 			var intent = new Intent(Intent.ACTION_MAIN);
 			intent.addCategory(Intent.CATEGORY_LAUNCHER);
@@ -239,21 +318,36 @@ public class LauncherActivity extends AppCompatActivity {
 		}
 
 		private void saveApps() {
-			MainActivityPrefs.get().applyStringArrayPref(AA_LAUNCHER_APPS,
-					CollectionUtils.mapToArray(apps, i -> i.pkg + '#' + i.name, String[]::new));
+			CarApps.set(CollectionUtils.mapToArray(apps, i -> i.pkg + '#' + i.name, String[]::new));
 		}
 
-		private void configure(Context ctx, Configuration cfg) {
-			var span = Math.max(cfg.screenWidthDp / 96, 2);
-			var width = toPx(ctx, cfg.screenWidthDp);
-			var margin = width * 0.3f / (span + 1);
-			iconSize = (int) ((width / span) - margin);
-			marginH = (int) (margin / 2);
-			var lp = new FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT,
-					android.view.Gravity.CENTER);
-			lp.setMargins(marginH, marginV, marginH, marginV);
-			setLayoutParams(lp);
-			setLayoutManager(new GridLayoutManager(ctx, span));
+		/**
+		 * Sizes the dock to its apps: one row while they fit, then more rows, then it scrolls.
+		 */
+		private void fit(int maxWidth, int maxHeight, boolean choosing) {
+			var ctx = getContext();
+			int count = Math.max(1, Objects.requireNonNull(getAdapter()).getItemCount());
+			int pad = toIntPx(ctx, 8);
+			int cell = Math.max(toIntPx(ctx, 84), Math.min(maxWidth / 6, toIntPx(ctx, 156)));
+			int columns = Math.max(2, (maxWidth - 2 * pad) / cell);
+			if (!choosing) columns = Math.min(columns, count);
+			cell = Math.min(cell, (maxWidth - 2 * pad) / columns);
+			marginH = cell / 7;
+			int rowText = textMargin + textHeight + 2 * marginV;
+			int icon = Math.min(cell - 2 * marginH, maxHeight - 2 * pad - rowText);
+			int rows = (count + columns - 1) / columns;
+
+			if (icon != iconSize) {
+				iconSize = icon;
+				post(() -> Objects.requireNonNull(getAdapter()).notifyDataSetChanged());
+			}
+			setPadding(pad, pad, pad, pad);
+			setClipToPadding(false);
+			((GridLayoutManager) Objects.requireNonNull(getLayoutManager())).setSpanCount(columns);
+			var lp = getLayoutParams();
+			lp.width = columns * cell + 2 * pad;
+			lp.height = choosing ? maxHeight :
+					Math.min(maxHeight, rows * (icon + rowText) + 2 * pad);
 		}
 
 		private static class AppInfo {
@@ -331,7 +425,7 @@ public class LauncherActivity extends AppCompatActivity {
 				super(ctx);
 				setOnClickListener(this);
 				setOrientation(VERTICAL);
-				setLayoutParams(new GridLayoutManager.LayoutParams(WRAP_CONTENT, WRAP_CONTENT));
+				setLayoutParams(new GridLayoutManager.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
 				addView(icon = new AppCompatImageView(ctx));
 				addView(text = new MaterialTextView(ctx));
 
@@ -348,26 +442,26 @@ public class LauncherActivity extends AppCompatActivity {
 				text.setEllipsize(TextUtils.TruncateAt.END);
 				text.setCompoundDrawablePadding(toIntPx(getContext(), 5));
 				text.setTextColor(0xFFFAFAFA);
+				text.setTypeface(font);
 			}
 
 			void setAppInfo(AppInfo appInfo) {
 				this.appInfo = appInfo;
 
 				if (appInfo == AppInfo.ADD) {
-					icon.setImageDrawable(addIcon);
-					text.setVisibility(GONE);
+					tile(addIcon);
+					text.setText(R.string.raos_add);
 				} else if (appInfo == AppInfo.BACK) {
 					if (backIcon == null) backIcon = loadIcon(R.drawable.back_circle);
-					icon.setImageDrawable(backIcon);
-					text.setVisibility(GONE);
+					tile(backIcon);
+					text.setText(R.string.raos_back);
 				} else {
-					text.setVisibility(VISIBLE);
 					if (appInfo == AppInfo.EXIT) {
 						if (exitIcon == null) exitIcon = loadIcon(R.drawable.shutdown);
-						icon.setImageDrawable(exitIcon);
+						tile(exitIcon);
 						text.setText(getContext().getString(R.string.exit));
 					} else {
-						icon.setImageDrawable(appInfo.icon());
+						plain(appInfo.icon());
 						text.setText(appInfo.label);
 					}
 					if (appInfo instanceof SelectAppInfo sai) {
@@ -389,17 +483,29 @@ public class LauncherActivity extends AppCompatActivity {
 				var lp = (LinearLayoutCompat.LayoutParams) icon.getLayoutParams();
 				lp.height = lp.width = iconSize;
 
-				if (text.getVisibility() == GONE) {
-					var bounds = new Rect();
-					var s = getResources().getText(R.string.app_name).toString();
-					text.getPaint().getTextBounds(s, 0, s.length(), bounds);
-					var pad = bounds.height() / 2;
-					lp.setMargins(marginH, marginV + pad, marginH, marginV + pad);
-				} else {
-					lp.setMargins(marginH, marginV, marginH, 0);
-					lp = (LinearLayoutCompat.LayoutParams) text.getLayoutParams();
-					lp.setMargins(0, textMargin, 0, marginV);
-				}
+				lp.setMargins(0, marginV, 0, 0);
+				lp = (LinearLayoutCompat.LayoutParams) text.getLayoutParams();
+				lp.setMargins(textMargin, textMargin, textMargin, marginV);
+			}
+
+			/** One of RaOS's own actions: a soft violet tile with a line icon. */
+			private void tile(Drawable d) {
+				var bg = new GradientDrawable();
+				bg.setColor(0x337C3AED);
+				bg.setCornerRadius(iconSize * 0.23f);
+				bg.setStroke(Math.max(1, toIntPx(getContext(), 1)), 0x29C4B5FD);
+				icon.setBackground(bg);
+				int p = iconSize / 4;
+				icon.setPadding(p, p, p, p);
+				icon.setImageDrawable(d);
+				text.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
+			}
+
+			/** An app, with its own icon exactly as the phone shows it. */
+			private void plain(Drawable d) {
+				icon.setBackground(null);
+				icon.setPadding(0, 0, 0, 0);
+				icon.setImageDrawable(d);
 			}
 
 			@SuppressLint("NotifyDataSetChanged")
@@ -437,7 +543,7 @@ public class LauncherActivity extends AppCompatActivity {
 						intent.setClassName(appInfo.pkg, appInfo.name);
 						intent.setFlags(FLAG_ACTIVITY_NEW_TASK);
 						intent.putExtra(INTENT_EXTRA_MODE, FermataApplication.get().getMirroringMode());
-						getContext().startActivity(intent);
+						FermataApplication.get().startActivity(intent);
 						MirrorDisplay.disableAccelRotation();
 					} catch (Exception err) {
 						Toast.makeText(getContext().getApplicationContext(), err.getLocalizedMessage(), Toast.LENGTH_LONG).show();

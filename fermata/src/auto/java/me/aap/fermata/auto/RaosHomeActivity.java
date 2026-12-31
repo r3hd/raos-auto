@@ -5,7 +5,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -17,6 +16,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -28,16 +28,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 import me.aap.fermata.R;
+import me.aap.fermata.media.service.MediaSessionListener;
 
 /**
  * The phone's home screen of RaOS Auto, in RaOS Official (dark): the mark, one line on how to start,
  * and the permissions the mirror needs, each with a button that opens the right settings page.
  */
 public class RaosHomeActivity extends Activity {
-	private static final int BACKGROUND = 0xFF09090B;
-	private static final int SURFACE = 0xFF111114;
-	private static final int SURFACE_RAISED = 0xFF18181C;
-	private static final int BORDER = 0xFF3B2668;
+	private static final int BACKGROUND = 0xFF01020A;
+	private static final int SURFACE = 0xB30E0E18;
+	private static final int SURFACE_RAISED = 0xB3161622;
+	private static final int BORDER = 0x29C4B5FD;
 	private static final int TEXT_PRIMARY = 0xFFFAFAFA;
 	private static final int TEXT_SECONDARY = 0xFFD4D4D8;
 	private static final int TEXT_TERTIARY = 0xFFA1A1AA;
@@ -45,6 +46,12 @@ public class RaosHomeActivity extends Activity {
 	private static final int ACCENT_TEXT = 0xFFC4B5FD;
 	private static final int SUCCESS = 0xFF34D399;
 
+	private static final int WARNING = 0xFFFBBF24;
+
+	private TextView summary;
+	private TextView turnOn;
+	/** The permission whose page was opened by "turn on what is missing". */
+	private Row asked;
 	private final List<Row> rows = new ArrayList<>();
 
 	@Override
@@ -55,23 +62,21 @@ public class RaosHomeActivity extends Activity {
 		w.setNavigationBarColor(BACKGROUND);
 
 		var scroll = new ScrollView(this);
-		scroll.setBackgroundColor(BACKGROUND);
 		scroll.setFillViewport(true);
 
 		var col = new LinearLayout(this);
 		col.setOrientation(LinearLayout.VERTICAL);
-		col.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+		col.setLayoutDirection(View.LAYOUT_DIRECTION_LOCALE);
 		int pad = dp(24);
 		col.setPadding(pad, dp(40), pad, pad);
 		scroll.addView(col);
 
 		var logo = new ImageView(this);
-		logo.setImageResource(R.drawable.raos_icon);
-		var llp = new LinearLayout.LayoutParams(dp(112), dp(112));
+		logo.setImageResource(R.drawable.raos_logo);
+		var llp = new LinearLayout.LayoutParams(dp(240), dp(132));
 		llp.gravity = Gravity.CENTER_HORIZONTAL;
 		logo.setLayoutParams(llp);
-		logo.setClipToOutline(true);
-		logo.setBackground(round(BACKGROUND, dp(26), 0));
+		logo.setContentDescription("RaOS Solutions Factory");
 		col.addView(logo);
 
 		var title = text("RaOS Auto", 26, TEXT_PRIMARY, true);
@@ -79,15 +84,37 @@ public class RaosHomeActivity extends Activity {
 		title.setPadding(0, dp(16), 0, dp(6));
 		col.addView(title);
 
-		var sub = text("وصّل جوالك بالسيارة، وافتح RaOS Auto من شاشة السيارة، واختر التطبيق اللي تبيه.",
+		var sub = text(getString(R.string.raos_home_how),
 				15, TEXT_TERTIARY, false);
 		sub.setGravity(Gravity.CENTER);
 		sub.setPadding(0, 0, 0, dp(28));
 		col.addView(sub);
 
-		var section = text("الصلاحيات", 14, TEXT_SECONDARY, true);
-		section.setPadding(dp(4), 0, dp(4), dp(10));
+		var apps = button(getString(R.string.raos_choose_apps), true);
+		apps.setBackground(round(ACCENT, dp(14), 0));
+		apps.setOnClickListener(v -> startActivity(new Intent(this, RaosAppsActivity.class)));
+		var plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+		plp.bottomMargin = dp(28);
+		col.addView(apps, plp);
+
+		var section = text(getString(R.string.raos_permissions), 14, TEXT_SECONDARY, true);
+		section.setPadding(dp(4), 0, dp(4), dp(4));
 		col.addView(section);
+
+		summary = text("", 13, TEXT_TERTIARY, false);
+		summary.setPadding(dp(4), 0, dp(4), dp(10));
+		summary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+		col.addView(summary);
+
+		turnOn = button(getString(R.string.raos_turn_on_missing), true);
+		turnOn.setBackground(round(ACCENT, dp(14), 0));
+		turnOn.setOnClickListener(v -> {
+			asked = null;
+			next();
+		});
+		var tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+		tlp.bottomMargin = dp(12);
+		col.addView(turnOn, tlp);
 
 		var card = new LinearLayout(this);
 		card.setOrientation(LinearLayout.VERTICAL);
@@ -95,32 +122,37 @@ public class RaosHomeActivity extends Activity {
 		card.setPadding(dp(4), dp(4), dp(4), dp(4));
 		col.addView(card);
 
-		addRow(card, "الظهور فوق التطبيقات", "عشان يبدأ الميرور ويطلّع أزرار التحكم",
+		addRow(card, getString(R.string.raos_perm_access), getString(R.string.raos_perm_access_why),
+				this::accessibilityEnabled, () -> toOwnRow(Settings.ACTION_ACCESSIBILITY_SETTINGS,
+						AccessibilityEventDispatcherService.class));
+		addRow(card, getString(R.string.raos_perm_notif), getString(R.string.raos_perm_notif_why),
+				() -> NotificationManagerCompat.getEnabledListenerPackages(this)
+						.contains(getPackageName()), this::notificationAccess);
+		addRow(card, getString(R.string.raos_perm_overlay), getString(R.string.raos_perm_overlay_why),
 				() -> Settings.canDrawOverlays(this),
 				() -> new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri()));
-		addRow(card, "تعديل إعدادات النظام", "عشان يتحكم بإضاءة الشاشة",
+		addRow(card, getString(R.string.raos_perm_write), getString(R.string.raos_perm_write_why),
 				() -> Settings.System.canWrite(this),
 				() -> new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, pkgUri()));
-		addRow(card, "إمكانية الوصول", "عشان تلمس شاشة السيارة وتتحكم بالجوال",
-				this::accessibilityEnabled,
-				() -> new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-		addRow(card, "الوصول للإشعارات", "عشان أزرار التقديم والرجوع",
-				() -> NotificationManagerCompat.getEnabledListenerPackages(this)
-						.contains(getPackageName()),
-				() -> new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-		addRow(card, "البطارية بدون قيود", "عشان ما يوقف وهو شغّال",
+		addRow(card, getString(R.string.raos_perm_battery), getString(R.string.raos_perm_battery_why),
 				() -> {
 					var pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
 					return (pm != null) && pm.isIgnoringBatteryOptimizations(getPackageName());
 				},
-				() -> new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+				() -> new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkgUri()));
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			addRow(card, getString(R.string.raos_perm_post), getString(R.string.raos_perm_post_why),
+					() -> NotificationManagerCompat.from(this).areNotificationsEnabled(),
+					() -> new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(
+							Settings.EXTRA_APP_PACKAGE, getPackageName()));
+		}
 
-		var hint = text("إذا ما قدرت تفعّل صلاحية: افتح معلومات التطبيق ← ⋮ ← Allow restricted settings.",
+		var hint = text(getString(R.string.raos_perm_hint),
 				13, TEXT_TERTIARY, false);
 		hint.setPadding(dp(4), dp(14), dp(4), 0);
 		col.addView(hint);
 
-		var aa = button("إعدادات معلومات التطبيق", false);
+		var aa = button(getString(R.string.raos_app_info), false);
 		aa.setOnClickListener(v -> open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
 				pkgUri())));
 		var alp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
@@ -128,22 +160,100 @@ public class RaosHomeActivity extends Activity {
 		aa.setLayoutParams(alp);
 		col.addView(aa);
 
+		var carTitle = text(getString(R.string.raos_car_setup), 14, TEXT_SECONDARY, true);
+		carTitle.setPadding(dp(4), dp(28), dp(4), dp(6));
+		col.addView(carTitle);
+		var car = text(getString(R.string.raos_car_setup_how), 13, TEXT_TERTIARY, false);
+		car.setPadding(dp(4), 0, dp(4), dp(12));
+		col.addView(car);
+		var carButton = button(getString(R.string.raos_car_setup_open), false);
+		carButton.setOnClickListener(v -> openAndroidAuto());
+		col.addView(carButton, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+
 		var spacer = new View(this);
 		col.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
 
-		var foot = text("مبني على Fermata Auto · رخصة GPL-3.0 · github.com/r3hd/raos-auto", 11,
-				0xFF71717A, false);
+		var foot = text(getString(R.string.raos_based_on), 11,
+				TEXT_TERTIARY, false);
 		foot.setGravity(Gravity.CENTER);
 		foot.setPadding(0, dp(28), 0, 0);
 		col.addView(foot);
 
-		setContentView(scroll);
+		var root = new FrameLayout(this);
+		root.addView(new SpaceView(this));
+		root.addView(scroll);
+		scroll.setFitsSystemWindows(true);
+		if (savedInstanceState == null) root.addView(new OpeningView(this, scroll));
+		setContentView(root);
 	}
 
 	@Override
 	protected void onResume() {
 		super.onResume();
-		for (var r : rows) r.refresh();
+		refresh();
+		// Back from a page where the permission was turned on: straight to the next one. One left
+		// off stops here, so nobody is sent round in circles.
+		if (asked != null) {
+			boolean on = asked.ok;
+			asked = null;
+			if (on) next();
+		}
+	}
+
+	private void refresh() {
+		int missing = 0;
+		for (var r : rows) {
+			r.refresh();
+			if (!r.ok) missing++;
+		}
+		summary.setText((missing == 0) ? getString(R.string.raos_all_ready) :
+				getString(R.string.raos_missing, missing, rows.size()));
+		summary.setTextColor((missing == 0) ? SUCCESS : WARNING);
+		turnOn.setVisibility((missing == 0) ? View.GONE : View.VISIBLE);
+	}
+
+	/** Opens the page of the first permission that is off. */
+	private void next() {
+		for (var r : rows) {
+			if (r.ok) continue;
+			asked = r;
+			open(r.intent.get());
+			return;
+		}
+	}
+
+	/** A settings list, opened with RaOS Auto's own line shown and marked. */
+	private Intent toOwnRow(String action, Class<?> service) {
+		var key = new ComponentName(this, service).flattenToString();
+		var args = new Bundle();
+		args.putString(":settings:fragment_args_key", key);
+		return new Intent(action).putExtra(":settings:fragment_args_key", key)
+				.putExtra(":settings:show_fragment_args", args);
+	}
+
+	private Intent notificationAccess() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+			return toOwnRow(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, MediaSessionListener.class);
+		}
+		return new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+				Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+				new ComponentName(this, MediaSessionListener.class).flattenToString());
+	}
+
+	/** Android Auto's settings, wherever this phone keeps them. */
+	private void openAndroidAuto() {
+		var auto = "com.google.android.projection.gearhead";
+		for (var i : new Intent[]{
+				new Intent().setClassName(auto, auto + ".companion.settings.DefaultSettingsActivity"),
+				new Intent("com.android.settings.action.IA_SETTINGS").setPackage(auto),
+				new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + auto))}) {
+			try {
+				startActivity(i);
+				return;
+			} catch (Exception ignore) {
+			}
+		}
+		open(new Intent(Settings.ACTION_SETTINGS));
 	}
 
 	private void addRow(LinearLayout parent, String name, String why, Check check,
@@ -167,13 +277,14 @@ public class RaosHomeActivity extends Activity {
 		texts.addView(text(why, 12, TEXT_TERTIARY, false));
 		row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-		var status = button("فعّل", true);
-		row.addView(status, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
+		var status = button(getString(R.string.raos_enable), true);
+		row.addView(status, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
 		parent.addView(row);
 
 		var r = new Row(status, check, intent);
 		status.setOnClickListener(v -> {
-			if (!r.ok) open(intent.get());
+			if (r.ok) return;
+			open(intent.get());
 		});
 		rows.add(r);
 		r.refresh();
@@ -212,7 +323,7 @@ public class RaosHomeActivity extends Activity {
 		t.setText(s);
 		t.setTextColor(color);
 		t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-		if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+		t.setTypeface(getResources().getFont(bold ? R.font.readex_semibold : R.font.readex_regular));
 		return t;
 	}
 
@@ -263,11 +374,13 @@ public class RaosHomeActivity extends Activity {
 				ok = false;
 			}
 			if (ok) {
-				status.setText("✓ مفعّل");
+				status.setText(R.string.raos_enabled);
 				status.setTextColor(SUCCESS);
 				status.setBackground(null);
+				status.setClickable(false);
 			} else {
-				status.setText("فعّل");
+				status.setText(R.string.raos_enable);
+				status.setClickable(true);
 				status.setTextColor(Color.WHITE);
 				status.setBackground(round(ACCENT, dp(18), 0));
 			}

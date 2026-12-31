@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="raos_home_how">وصّل جوالك بالسيارة، وافتح RaOS Auto من شاشة السيارة، واختر التطبيق اللي تبيه.</string>
+    <string name="raos_permissions">الصلاحيات</string>
+    <string name="raos_perm_overlay">الظهور فوق التطبيقات</string>
+    <string name="raos_perm_overlay_why">عشان يبدأ الميرور ويطلّع أزرار التحكم</string>
+    <string name="raos_perm_write">تعديل إعدادات النظام</string>
+    <string name="raos_perm_write_why">عشان يتحكم بإضاءة الشاشة</string>
+    <string name="raos_perm_access">إمكانية الوصول</string>
+    <string name="raos_perm_access_why">عشان تتحكم بالجوال من شاشة السيارة، ويفتح الفيديو بملء الشاشة</string>
+    <string name="raos_perm_notif">الوصول للإشعارات</string>
+    <string name="raos_perm_notif_why">عشان أزرار التقديم والرجوع، ومعرفة متى يشتغل الفيديو</string>
+    <string name="raos_perm_battery">البطارية بدون قيود</string>
+    <string name="raos_perm_battery_why">عشان ما يوقف وهو شغّال</string>
+    <string name="raos_perm_hint">إذا ما قدرت تفعّل صلاحية: افتح معلومات التطبيق ← ⋮ ← السماح بالإعدادات المقيّدة.</string>
+    <string name="raos_app_info">إعدادات معلومات التطبيق</string>
+    <string name="raos_enable">فعّل</string>
+    <string name="raos_enabled">✓ مفعّل</string>
+    <string name="raos_based_on">مبني على Fermata Auto · رخصة GPL-3.0 · github.com/r3hd/raos-auto</string>
+    <string name="raos_add">إضافة</string>
+    <string name="raos_back">رجوع</string>
+    <string name="raos_parked_only">الفيديو يظهر والسيارة واقفة</string>
+    <string name="raos_added">✓ مضاف</string>
+    <string name="raos_car_apps">تطبيقات السيارة</string>
+    <string name="raos_car_apps_why">اختر التطبيقات اللي تبيها على شاشة السيارة. سجّل دخولك في كل تطبيق من الجوال، مرة وحدة.</string>
+    <string name="raos_choose_apps">إضافة أو إزالة تطبيقات</string>
+    <string name="raos_missing">ناقص %1$d من %2$d. فعّلها عشان يشتغل في السيارة بسلاسة.</string>
+    <string name="raos_all_ready">✓ كل شيء مفعّل. RaOS Auto جاهز للسيارة.</string>
+    <string name="raos_turn_on_missing">شغّل الناقص</string>
+    <string name="raos_perm_post">الإشعارات</string>
+    <string name="raos_perm_post_why">تبيّن إن الميرور شغّال وتوقفه</string>
+    <string name="raos_car_setup">Android Auto، مرة وحدة</string>
+    <string name="raos_car_setup_how">إذا ما طلع RaOS Auto على شاشة السيارة: افتح إعدادات Android Auto، اضغط على الإصدار 10 مرات، ثم ⋮، ثم إعدادات المطوّرين، وفعّل «مصادر غير معروفة».</string>
+    <string name="raos_car_setup_open">افتح إعدادات Android Auto</string>
+    <string name="raos_connecting">جارٍ التشغيل…</string>
+    <string name="raos_rejected">الجوال ما شارك شاشته. افتح قفله، ثم المس هنا للمحاولة مرة ثانية.</string>
+</resources>

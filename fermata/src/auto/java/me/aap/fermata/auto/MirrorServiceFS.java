@@ -23,6 +23,8 @@ import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.NavigationTemplate;
 import androidx.car.app.validation.HostValidator;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
 
 import me.aap.fermata.FermataApplication;
 import me.aap.fermata.R;
@@ -67,7 +69,12 @@ public class MirrorServiceFS extends CarAppService {
 	@NonNull
 	@Override
 	public HostValidator createHostValidator() {
-		return HostValidator.ALLOW_ALL_HOSTS_VALIDATOR;
+		// Android Auto itself, and nothing else on the phone
+		return new HostValidator.Builder(this).addAllowedHosts(
+				androidx.car.app.R.array.hosts_allowlist_sample)
+				// Android Auto's newer signer, as the original project verified it
+				.addAllowedHost("com.google.android.projection.gearhead",
+						"1ca8dcc0bed3cbd872d2cb791200c0292ca9975768a82d676b8b424fb65b5295").build();
 	}
 
 	private final class MirrorScreen extends Screen implements SurfaceCallback {
@@ -79,30 +86,66 @@ public class MirrorServiceFS extends CarAppService {
 		private long scrollDownTime;
 		private long scrollMoveTime;
 		private Cancellable scrollUp;
+		private FaceDisplay face;
 
 		MirrorScreen(@NonNull CarContext ctx) {
 			super(ctx);
 			ctx.getCarService(AppManager.class).setSurfaceCallback(this);
 			Log.i("MirrorScreen created. API level: ", ctx.getCarAppApiLevel());
+			getLifecycle().addObserver(new DefaultLifecycleObserver() {
+				@Override
+				public void onDestroy(@NonNull LifecycleOwner owner) {
+					closeFace();
+				}
+			});
 		}
 
 		@Override
 		public void onSurfaceAvailable(@NonNull SurfaceContainer sc) {
 			if (sc.getSurface() == null) return;
-			MirrorServiceFS.sc = sc;
-			md.setSurface(sc);
 			scrollStartX = sc.getWidth() / 2f;
 			scrollStartY = sc.getHeight() / 2f;
+			closeFace();
+			MirrorServiceFS.sc = null;
+			try {
+				face = new FaceDisplay(FermataApplication.get(), md, sc);
+			} catch (Exception err) {
+				Log.e(err, "Failed to draw RaOS Auto's own screen, mirroring the phone's");
+				MirrorServiceFS.sc = sc;
+				md.setSurface(sc);
+			}
+		}
+
+		private void endScroll() {
+			if (scrollUp == null) return;
+			scrollUp.cancel();
+			scrollUp = null;
+			md().motionEvent(scrollDownTime, uptimeMillis(), ACTION_UP, scrollX, scrollY);
+		}
+
+		private void closeFace() {
+			if (face != null) face.close();
+			face = null;
+		}
+
+		private boolean faceShown() {
+			return (face != null) && face.isFace();
 		}
 
 		@Override
 		public void onSurfaceDestroyed(@NonNull SurfaceContainer sc) {
-			md.releaseSurface(MirrorServiceFS.sc);
+			closeFace();
+			if (MirrorServiceFS.sc != null) md.releaseSurface(MirrorServiceFS.sc);
 			MirrorServiceFS.sc = null;
 		}
 
 		@Override
 		public void onClick(float x, float y) {
+			if (face != null) {
+				endScroll();
+				face.tap(x, y);
+				return;
+			}
 			if (scrollUp != null) {
 				scrollUp.cancel();
 				scrollUp = null;
@@ -112,6 +155,10 @@ public class MirrorServiceFS extends CarAppService {
 
 		@Override
 		public void onScroll(float distanceX, float distanceY) {
+			if (faceShown()) {
+				face.scroll(distanceX, distanceY);
+				return;
+			}
 			var md = md();
 			var time = uptimeMillis();
 			scrollMoveTime = time;
@@ -143,6 +190,7 @@ public class MirrorServiceFS extends CarAppService {
 
 		@Override
 		public void onScale(float focusX, float focusY, float scaleFactor) {
+			if (faceShown()) return;
 			scrollStartX = focusX;
 			scrollStartY = focusY;
 			md().scale(focusX, focusY, scaleFactor > 1f);
@@ -156,7 +204,10 @@ public class MirrorServiceFS extends CarAppService {
 					.setOnClickListener(MirrorActivity::onHomeButtonClick).build();
 			var backButton = new Action.Builder().setIcon(
 							new CarIcon.Builder(createWithResource(getCarContext(), R.drawable.back)).build())
-					.setOnClickListener(MirrorActivity::onBackButtonClick).build();
+					.setOnClickListener(() -> {
+						if (!faceShown()) MirrorActivity.onBackButtonClick();
+						else face.back();
+					}).build();
 			return new NavigationTemplate.Builder().setActionStrip(
 							new ActionStrip.Builder().addAction(homeButton).addAction(backButton).build())
 					.setMapActionStrip(new ActionStrip.Builder().addAction(Action.PAN).build()).build();

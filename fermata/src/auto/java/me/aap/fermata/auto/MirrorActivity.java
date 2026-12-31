@@ -42,6 +42,9 @@ import me.aap.utils.concurrent.ReschedulableTask;
 public class MirrorActivity extends CarActivity implements SurfaceHolder.Callback {
 	private MirrorDisplay md;
 	private SurfaceContainer sc;
+	private CarFace face;
+	private DrivingWatch watch;
+	private ToolBar toolBar;
 
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
@@ -62,13 +65,30 @@ public class MirrorActivity extends CarActivity implements SurfaceHolder.Callbac
 		s.setLayoutParams(new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));
 		s.getHolder().addCallback(this);
 		v.addView(s);
+		toolBar = tb;
+		face = new CarFace(this);
+		v.addView(face, new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));
 		v.addView(tb);
 		v.setLayoutParams(new ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT));
 		setContentView(v);
+		watch = new DrivingWatch(FermataApplication.get(), this::updateFace);
+		LauncherActivity.setOnChange(this::updateFace);
+		updateFace();
+	}
+
+	private void updateFace() {
+		if ((face == null) || (watch == null)) return;
+		var state = CarFace.now(watch);
+		face.show(state);
+		if (state == CarFace.State.HOME) toolBar.setVisibility(View.GONE);
+		else toolBar.show();
 	}
 
 	@Override
 	public void onDestroy() {
+		LauncherActivity.setOnChange(null);
+		watch.close();
+		face = null;
 		md.release();
 		md = null;
 		super.onDestroy();

@@ -12,14 +12,12 @@ import static android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 
 import android.annotation.SuppressLint;
-import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.media.session.MediaController;
-import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
@@ -33,12 +31,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.core.app.NotificationManagerCompat;
-
-import java.util.List;
-
 import me.aap.fermata.R;
-import me.aap.fermata.media.service.MediaSessionListener;
 import me.aap.utils.log.Log;
 
 /**
@@ -217,25 +210,14 @@ final class PhoneRemote {
 	}
 
 	private MediaController controller() {
-		if (!NotificationManagerCompat.getEnabledListenerPackages(ctx)
-				.contains(ctx.getPackageName())) return null;
-		var m = ctx.getSystemService(MediaSessionManager.class);
-		if (m == null) return null;
-		try {
-			List<MediaController> list =
-					m.getActiveSessions(new ComponentName(ctx, MediaSessionListener.class));
-			MediaController first = null;
-			for (var c : list) {
-				if (c.getPackageName().equals(ctx.getPackageName())) continue;
-				if (first == null) first = c;
-				var st = c.getPlaybackState();
-				if ((st != null) && (st.getState() == PlaybackState.STATE_PLAYING)) return c;
-			}
-			return first;
-		} catch (SecurityException ex) {
-			Log.d(ex, "No access to media sessions");
-			return null;
+		MediaController first = null;
+		for (var c : MediaSessions.active(ctx)) {
+			if (c.getPackageName().equals(ctx.getPackageName())) continue;
+			if (first == null) first = c;
+			var st = c.getPlaybackState();
+			if ((st != null) && (st.getState() == PlaybackState.STATE_PLAYING)) return c;
 		}
+		return first;
 	}
 
 	private void sendKey(int code) {

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="raos_home_how">Connect your phone to the car, open RaOS Auto on the car screen, and choose an app.</string>
+    <string name="raos_permissions">Permissions</string>
+    <string name="raos_perm_overlay">Display over other apps</string>
+    <string name="raos_perm_overlay_why">Starts the mirror and shows the control buttons</string>
+    <string name="raos_perm_write">Change system settings</string>
+    <string name="raos_perm_write_why">Controls the screen brightness</string>
+    <string name="raos_perm_access">Accessibility</string>
+    <string name="raos_perm_access_why">Lets the car screen control the phone, and opens videos in full screen</string>
+    <string name="raos_perm_notif">Notification access</string>
+    <string name="raos_perm_notif_why">Skip and rewind buttons, and knowing when a video starts</string>
+    <string name="raos_perm_battery">Unrestricted battery</string>
+    <string name="raos_perm_battery_why">Keeps it from stopping while in use</string>
+    <string name="raos_perm_hint">If a permission can’t be turned on: open App info, then ⋮, then Allow restricted settings.</string>
+    <string name="raos_app_info">App info settings</string>
+    <string name="raos_enable">Turn on</string>
+    <string name="raos_enabled">✓ On</string>
+    <string name="raos_based_on">Based on Fermata Auto · GPL-3.0 licence · github.com/r3hd/raos-auto</string>
+    <string name="raos_add">Add</string>
+    <string name="raos_back">Back</string>
+    <string name="raos_parked_only">Video shows while the car is parked</string>
+    <string name="raos_added">✓ Added</string>
+    <string name="raos_car_apps">Car apps</string>
+    <string name="raos_car_apps_why">Choose the apps you want on the car screen. Sign in to each one here on the phone, once.</string>
+    <string name="raos_choose_apps">Add or remove apps</string>
+    <string name="raos_missing">%1$d of %2$d are off. Turn them on so the car runs smoothly.</string>
+    <string name="raos_all_ready">✓ Everything is on. RaOS Auto is ready for the car.</string>
+    <string name="raos_turn_on_missing">Turn on what is missing</string>
+    <string name="raos_perm_post">Notifications</string>
+    <string name="raos_perm_post_why">Shows that the mirror is running, and stops it</string>
+    <string name="raos_car_setup">Android Auto, once</string>
+    <string name="raos_car_setup_how">If RaOS Auto does not show on the car screen: open Android Auto settings, tap Version ten times, then ⋮, Developer settings, and turn on Unknown sources.</string>
+    <string name="raos_car_setup_open">Open Android Auto settings</string>
+    <string name="raos_connecting">Starting…</string>
+    <string name="raos_rejected">The phone did not share its screen. Unlock it, then touch here to try again.</string>
+</resources>
