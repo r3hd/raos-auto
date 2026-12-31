@@ -35,4 +35,8 @@
     <string name="raos_connecting">Starting…</string>
     <string name="raos_rejected">The phone did not share its screen. Unlock it, then touch here to try again.</string>
     <string name="raos_player" translatable="false">RaOS Player</string>
+    <string name="raos_perm_car">Show on the car screen</string>
+    <string name="raos_perm_car_why">Installs the app again, recorded as from Google Play, which Android Auto asks for. Press Update when asked.</string>
+    <string name="raos_preparing">Preparing the app…</string>
+    <string name="raos_install_failed">The installer did not open. Try again.</string>
 </resources>

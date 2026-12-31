@@ -34,4 +34,8 @@
     <string name="raos_car_setup_open">افتح إعدادات Android Auto</string>
     <string name="raos_connecting">جارٍ التشغيل…</string>
     <string name="raos_rejected">الجوال ما شارك شاشته. افتح قفله، ثم المس هنا للمحاولة مرة ثانية.</string>
+    <string name="raos_perm_car">الظهور في شاشة السيارة</string>
+    <string name="raos_perm_car_why">يعيد تثبيت التطبيق ويسجّله كأنه من Google Play، لأن Android Auto يطلب هذا. اضغط «تحديث» لما يسألك.</string>
+    <string name="raos_preparing">جارٍ تجهيز التطبيق…</string>
+    <string name="raos_install_failed">ما فتح المثبّت. جرّب مرة ثانية.</string>
 </resources>
