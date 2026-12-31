@@ -71,7 +71,8 @@ final class CarFace extends FrameLayout {
 		setVisibility(s == State.APP ? GONE : VISIBLE);
 		home.setVisibility(s == State.HOME ? VISIBLE : GONE);
 		notice.setVisibility(s == State.PARKED_ONLY ? VISIBLE : GONE);
-		setClickable(s == State.PARKED_ONLY);
+		// What is touched here is never passed on to the phone under it
+		setClickable(s != State.APP);
 	}
 
 	/** The car's back button on the home: leaves the choosing of apps. */

@@ -72,6 +72,11 @@ public class LauncherActivity extends AppCompatActivity {
 		onChange = r;
 	}
 
+	/** Stops telling this one, unless another screen has taken its place already. */
+	static void clearOnChange(@Nullable Runnable r) {
+		if (onChange == r) onChange = null;
+	}
+
 	private static void setActive(@Nullable LauncherActivity a) {
 		activeInstance = a;
 		if (onChange != null) onChange.run();

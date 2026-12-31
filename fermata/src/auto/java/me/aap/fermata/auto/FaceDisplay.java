@@ -37,6 +37,7 @@ final class FaceDisplay implements SurfaceHolder.Callback {
 	private final Presentation window;
 	private final CarFace face;
 	private final DrivingWatch watch;
+	private final Runnable onHome = this::update;
 	private final int dpi;
 	private final float centerX, centerY;
 	private SurfaceContainer mirror;
@@ -72,7 +73,7 @@ final class FaceDisplay implements SurfaceHolder.Callback {
 			throw err;
 		}
 		watch = new DrivingWatch(ctx, this::update);
-		LauncherActivity.setOnChange(this::update);
+		LauncherActivity.setOnChange(onHome);
 		update();
 	}
 
@@ -108,7 +109,7 @@ final class FaceDisplay implements SurfaceHolder.Callback {
 
 	void close() {
 		endScroll(MotionEvent.ACTION_CANCEL);
-		LauncherActivity.setOnChange(null);
+		LauncherActivity.clearOnChange(onHome);
 		watch.close();
 		window.dismiss();
 		if (mirror != null) md.releaseSurface(mirror);

@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One entry on the car: the full screen one. "service" is for the car's driving status. -->
+<!-- One entry on the car, MirrorService. "template" goes with MirrorServiceFS, for Google Play only. -->
 <automotiveApp xmlns:tools="http://schemas.android.com/tools">
-    <uses name="template" />
+    <uses name="media" />
     <uses
         name="service"
+        tools:ignore="InvalidUsesTagAttribute" />
+    <uses
+        name="projection"
         tools:ignore="InvalidUsesTagAttribute" />
 </automotiveApp>
