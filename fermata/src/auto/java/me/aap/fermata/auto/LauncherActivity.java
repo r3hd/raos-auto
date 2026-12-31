@@ -138,7 +138,7 @@ public class LauncherActivity extends AppCompatActivity {
 	}
 
 	private void setRequestedOrientation() {
-		var land = FermataApplication.get().isMirroringLandscape();
+		var land = HostedMirror.isLandscape();
 		setRequestedOrientation(
 				land ? SCREEN_ORIENTATION_SENSOR_LANDSCAPE :
 						SCREEN_ORIENTATION_SENSOR_PORTRAIT);
@@ -547,9 +547,10 @@ public class LauncherActivity extends AppCompatActivity {
 						intent.addCategory(Intent.CATEGORY_LAUNCHER);
 						intent.setClassName(appInfo.pkg, appInfo.name);
 						intent.setFlags(FLAG_ACTIVITY_NEW_TASK);
-						intent.putExtra(INTENT_EXTRA_MODE, FermataApplication.get().getMirroringMode());
+						intent.putExtra(INTENT_EXTRA_MODE, HostedMirror.mode());
 						FermataApplication.get().startActivity(intent);
-						MirrorDisplay.disableAccelRotation();
+						// The other mirror has set the rotation already
+						if (!HostedMirror.isHosted()) MirrorDisplay.disableAccelRotation();
 					} catch (Exception err) {
 						Toast.makeText(getContext().getApplicationContext(), err.getLocalizedMessage(), Toast.LENGTH_LONG).show();
 					}

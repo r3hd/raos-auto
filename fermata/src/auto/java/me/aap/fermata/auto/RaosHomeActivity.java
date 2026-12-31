@@ -57,6 +57,10 @@ public class RaosHomeActivity extends Activity {
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
+		if ((savedInstanceState == null) && HostedMirror.open(this, getIntent())) {
+			finish();
+			return;
+		}
 		var w = getWindow();
 		w.setStatusBarColor(BACKGROUND);
 		w.setNavigationBarColor(BACKGROUND);
@@ -188,8 +192,15 @@ public class RaosHomeActivity extends Activity {
 	}
 
 	@Override
+	protected void onNewIntent(Intent intent) {
+		super.onNewIntent(intent);
+		HostedMirror.open(this, intent);
+	}
+
+	@Override
 	protected void onResume() {
 		super.onResume();
+		if (summary == null) return;
 		refresh();
 		// Back from a page where the permission was turned on: straight to the next one. One left
 		// off stops here, so nobody is sent round in circles.

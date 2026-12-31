@@ -852,7 +852,6 @@
             android:icon="@drawable/media_service_icon"
             android:label="@string/media_service_name"
             tools:ignore="ExportedService">
-            <!-- Kept as in the original: "Unknown sources" admits an app by its media service -->
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>

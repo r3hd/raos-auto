@@ -34,4 +34,5 @@
     <string name="raos_car_setup_open">Open Android Auto settings</string>
     <string name="raos_connecting">Starting…</string>
     <string name="raos_rejected">The phone did not share its screen. Unlock it, then touch here to try again.</string>
+    <string name="raos_player" translatable="false">RaOS Player</string>
 </resources>
