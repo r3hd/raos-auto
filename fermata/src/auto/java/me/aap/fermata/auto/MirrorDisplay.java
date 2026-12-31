@@ -32,11 +32,11 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
+import android.graphics.Typeface;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.AudioManager;
@@ -46,7 +46,6 @@ import android.os.Build.VERSION_CODES;
 import android.os.PowerManager;
 import android.os.PowerManager.WakeLock;
 import android.provider.Settings;
-import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
@@ -94,8 +93,6 @@ public class MirrorDisplay {
 	private FutureSupplier<Session> session = Completed.cancelled();
 	private SurfaceContainer sc;
 	private Overlay overlay;
-	private PhoneRemote remote;
-	private AutoFullscreen fullscreen;
 	private Metrics lMetrics;
 	private Metrics pMetrics;
 	private float dx;
@@ -165,17 +162,6 @@ public class MirrorDisplay {
 		lMetrics = pMetrics = null;
 		if (session.isDoneNotFailed()) session.getOrThrow().vd.setSurface(null);
 		drawMsg(oldSc, R.string.app_name);
-	}
-
-	/** Asks for the phone's screen again after a refusal. */
-	void retry() {
-		if ((sc == null) || !session.isDone() || session.isDoneNotFailed()) return;
-		drawMsg(R.string.raos_connecting);
-		createSession();
-	}
-
-	boolean isRunning() {
-		return session.isDoneNotFailed();
 	}
 
 	public void tap(float x, float y) {
@@ -328,16 +314,6 @@ public class MirrorDisplay {
 			}
 		}
 
-		if ((remote == null) && (SDK_INT >= VERSION_CODES.O)) {
-			remote = new PhoneRemote(app);
-			remote.show();
-		}
-
-		if (fullscreen == null) {
-			fullscreen = new AutoFullscreen(app);
-			fullscreen.start();
-		}
-
 		try {
 			app.startService(new Intent(app, XposedEventDispatcherService.class));
 		} catch (Exception err) {
@@ -359,14 +335,6 @@ public class MirrorDisplay {
 			var wm = (WindowManager) app.getSystemService(WINDOW_SERVICE);
 			wm.removeView(overlay);
 			overlay = null;
-		}
-		if (remote != null) {
-			remote.remove();
-			remote = null;
-		}
-		if (fullscreen != null) {
-			fullscreen.stop();
-			fullscreen = null;
 		}
 		if (wakeLock != null) {
 			wakeLock.release();
@@ -418,9 +386,8 @@ public class MirrorDisplay {
 			if (p.isDone()) return;
 			if (err != null) {
 				if (isCancellation(err)) {
-					// The surface stays, so a touch can ask again
-					drawMsg(R.string.raos_rejected);
-					noSession();
+					drawMsg(R.string.screen_capture_rejected);
+					cleanUp();
 					return;
 				}
 				Log.e(err, "Failed to create media projection");
@@ -458,24 +425,17 @@ public class MirrorDisplay {
 			var c = surface.lockCanvas(null);
 			var w = sc.getWidth();
 			var h = sc.getHeight();
-			// RaOS's night, its logo, and the words under it, right to left where they are Arabic
-			var app = FermataApplication.get();
-			c.drawColor(0xFF01020A);
-			var paint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-			paint.setColor(0xFFFAFAFA);
-			paint.setTypeface(app.getResources().getFont(R.font.readex_regular));
-			paint.setTextSize(h / 18f);
-			var text = app.getString(msg);
-			int width = w * 4 / 5;
-			var sl = StaticLayout.Builder.obtain(text, 0, text.length(), paint, width).setMaxLines(4)
-					.setAlignment(Layout.Alignment.ALIGN_CENTER).setEllipsize(TextUtils.TruncateAt.END)
-					.build();
-			var logo = BitmapFactory.decodeResource(app.getResources(), R.drawable.raos_logo);
-			float lh = h * 0.38f;
-			float lw = lh * logo.getWidth() / logo.getHeight();
-			float top = (h - lh - h / 14f - sl.getHeight()) / 2f;
-			c.drawBitmap(logo, null, new RectF((w - lw) / 2, top, (w + lw) / 2, top + lh), paint);
-			c.translate((w - width) / 2f, top + lh + h / 14f);
+			TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+			paint.setColor(Color.WHITE);
+			paint.setTypeface(Typeface.DEFAULT);
+			paint.setElegantTextHeight(true);
+			paint.setTextAlign(Paint.Align.CENTER);
+			paint.setTextSize(h / 10f);
+			var text = FermataApplication.get().getString(msg);
+			var sl = StaticLayout.Builder.obtain(text, 0, text.length(), paint, w).setMaxLines(5)
+					.setEllipsize(TextUtils.TruncateAt.END).setIncludePad(true).build();
+			c.drawColor(Color.BLACK);
+			c.translate(w / 2f, h / 2f - sl.getHeight() / 2f);
 			sl.draw(c);
 			surface.unlockCanvasAndPost(c);
 		} catch (Exception err) {
@@ -628,7 +588,6 @@ public class MirrorDisplay {
 			if (event.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER) return false;
 			Log.d("Temporary restoring brightness and rotation due to event ", event);
 			dimAndRotate.schedule(30000);
-			if (remote != null) remote.expand();
 			var ctx = getContext();
 			restoreBrightness(ctx);
 			restoreAccelRotation(ctx);

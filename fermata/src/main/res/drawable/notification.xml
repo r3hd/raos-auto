@@ -1,3 +1,10 @@
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/fermata_l" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="1350" android:viewportHeight="1350">
+    <group android:translateY="75">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M113 169 H531 A131 131 0 0 1 538 430 L646 567 H544 L437 434 H238 L199 388 V567 H113 Z M200 250 V357 H520 A53 53 0 0 0 520 250 Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M664 567 L880 205 C905 162 925 150 960 150 C998 150 1018 162 1042 200 L1264 567 H1163 L971 250 Q962 236 953 250 L764 567 Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M965 365 L1091 568 H837 Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M256 614 H507 A162 162 0 0 1 669 776 V889 A162 162 0 0 1 507 1051 H256 A162 162 0 0 1 94 889 V776 A162 162 0 0 1 256 614 Z M260 703 A73 73 0 0 0 187 776 V893 A73 73 0 0 0 260 966 H501 A73 73 0 0 0 574 893 V776 A73 73 0 0 0 501 703 Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M823 614 H1126 A133 125 0 0 1 1261 736 H1170 Q1156 702 1122 702 H832 A43 43 0 0 0 832 788 H1134 A131 131 0 0 1 1134 1051 H823 A131 131 0 0 1 693 918 H785 Q794 966 830 966 H1126 A44 44 0 0 0 1126 878 H823 A131 132 0 0 1 823 614 Z" />
+    </group>
+</vector>

@@ -7,7 +7,7 @@
     <string name="raos_perm_write">تعديل إعدادات النظام</string>
     <string name="raos_perm_write_why">عشان يتحكم بإضاءة الشاشة</string>
     <string name="raos_perm_access">إمكانية الوصول</string>
-    <string name="raos_perm_access_why">عشان تتحكم بالجوال من شاشة السيارة، ويفتح الفيديو بملء الشاشة</string>
+    <string name="raos_perm_access_why">عشان تتحكم بالجوال من شاشة السيارة</string>
     <string name="raos_perm_notif">الوصول للإشعارات</string>
     <string name="raos_perm_notif_why">عشان أزرار التقديم والرجوع، ومعرفة متى يشتغل الفيديو</string>
     <string name="raos_perm_battery">البطارية بدون قيود</string>

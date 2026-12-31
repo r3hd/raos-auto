@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/media_service_bg" />
-    <foreground android:drawable="@drawable/media_service_s" />
+    <background android:drawable="@color/raos_icon_ground" />
+    <foreground>
+        <!-- The whole mark inside the part no phone's icon shape cuts -->
+        <inset
+            android:drawable="@drawable/raos_mark"
+            android:insetLeft="25%"
+            android:insetTop="31%"
+            android:insetRight="25%"
+            android:insetBottom="31%" />
+    </foreground>
 </adaptive-icon>

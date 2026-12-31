@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import me.aap.fermata.R;
-import me.aap.fermata.media.service.MediaSessionListener;
 
 /**
  * The phone's home screen of RaOS Auto, in RaOS Official (dark): the mark, one line on how to start,
@@ -57,10 +56,6 @@ public class RaosHomeActivity extends Activity {
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
-		if ((savedInstanceState == null) && HostedMirror.open(this, getIntent())) {
-			finish();
-			return;
-		}
 		var w = getWindow();
 		w.setStatusBarColor(BACKGROUND);
 		w.setNavigationBarColor(BACKGROUND);
@@ -129,9 +124,6 @@ public class RaosHomeActivity extends Activity {
 		addRow(card, getString(R.string.raos_perm_access), getString(R.string.raos_perm_access_why),
 				this::accessibilityEnabled, () -> toOwnRow(Settings.ACTION_ACCESSIBILITY_SETTINGS,
 						AccessibilityEventDispatcherService.class));
-		addRow(card, getString(R.string.raos_perm_notif), getString(R.string.raos_perm_notif_why),
-				() -> NotificationManagerCompat.getEnabledListenerPackages(this)
-						.contains(getPackageName()), this::notificationAccess);
 		addRow(card, getString(R.string.raos_perm_overlay), getString(R.string.raos_perm_overlay_why),
 				() -> Settings.canDrawOverlays(this),
 				() -> new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri()));
@@ -192,15 +184,8 @@ public class RaosHomeActivity extends Activity {
 	}
 
 	@Override
-	protected void onNewIntent(Intent intent) {
-		super.onNewIntent(intent);
-		HostedMirror.open(this, intent);
-	}
-
-	@Override
 	protected void onResume() {
 		super.onResume();
-		if (summary == null) return;
 		refresh();
 		// Back from a page where the permission was turned on: straight to the next one. One left
 		// off stops here, so nobody is sent round in circles.
@@ -240,15 +225,6 @@ public class RaosHomeActivity extends Activity {
 		args.putString(":settings:fragment_args_key", key);
 		return new Intent(action).putExtra(":settings:fragment_args_key", key)
 				.putExtra(":settings:show_fragment_args", args);
-	}
-
-	private Intent notificationAccess() {
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-			return toOwnRow(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, MediaSessionListener.class);
-		}
-		return new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
-				Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-				new ComponentName(this, MediaSessionListener.class).flattenToString());
 	}
 
 	/** Android Auto's settings, wherever this phone keeps them. */

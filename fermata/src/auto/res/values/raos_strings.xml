@@ -7,7 +7,7 @@
     <string name="raos_perm_write">Change system settings</string>
     <string name="raos_perm_write_why">Controls the screen brightness</string>
     <string name="raos_perm_access">Accessibility</string>
-    <string name="raos_perm_access_why">Lets the car screen control the phone, and opens videos in full screen</string>
+    <string name="raos_perm_access_why">Lets the car screen control the phone</string>
     <string name="raos_perm_notif">Notification access</string>
     <string name="raos_perm_notif_why">Skip and rewind buttons, and knowing when a video starts</string>
     <string name="raos_perm_battery">Unrestricted battery</string>

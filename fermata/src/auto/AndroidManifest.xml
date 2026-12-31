@@ -52,8 +52,7 @@
         <service
             android:name="me.aap.fermata.auto.CarService"
             android:exported="true"
-            android:icon="@drawable/launcher"
-            android:label="@string/raos_player"
+            android:label="@string/app_name"
             tools:ignore="ExportedService">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -66,8 +65,8 @@
         <service
             android:name="me.aap.fermata.auto.MirrorService"
             android:exported="true"
-            android:icon="@drawable/launcher"
-            android:label="@string/app_name_auto"
+            android:icon="@drawable/mirror"
+            android:label="@string/mirror_service_name"
             tools:ignore="ExportedService">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -80,13 +79,9 @@
         <service
             android:name="me.aap.fermata.auto.MirrorServiceFS"
             android:exported="true"
-            android:enabled="false"
-            android:icon="@drawable/launcher"
-            android:label="@string/app_name_auto"
+            android:icon="@drawable/mirror_fs"
+            android:label="@string/mirror_fs_service_name"
             tools:ignore="ExportedService">
-            <!-- A navigation app has the car's whole screen, with no map beside it. Android Auto
-                 lists this kind only when it comes from Google Play: "Unknown sources" does not
-                 cover it, so it is off in the app people download themselves. -->
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.NAVIGATION" />
@@ -95,7 +90,6 @@
 
         <activity
             android:name="me.aap.fermata.auto.ProjectionActivity"
-            android:configChanges="colorMode|density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|mcc|mnc|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
             android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleInstance" />
@@ -129,11 +123,29 @@
             android:exported="true"
             tools:ignore="ExportedService" />
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.FileProvider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/filepaths" />
+        </provider>
+
+        <!-- Auto start MediaService when connected to bluetooth (AA?) -->
+        <receiver
+            android:name="me.aap.fermata.auto.MediaServiceStarter"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+            </intent-filter>
+        </receiver>
         <activity
             android:name="me.aap.fermata.auto.RaosHomeActivity"
             android:exported="true"
-            android:launchMode="singleTask"
             android:label="@string/app_name_auto"
+            android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:theme="@style/RaosPhone">
             <intent-filter>
@@ -154,24 +166,5 @@
             tools:node="merge">
             <intent-filter tools:node="removeAll" />
         </activity>
-
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.FileProvider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/filepaths" />
-        </provider>
-
-        <!-- Auto start MediaService when connected to bluetooth (AA?) -->
-        <receiver
-            android:name="me.aap.fermata.auto.MediaServiceStarter"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
-            </intent-filter>
-        </receiver>
     </application>
 </manifest>

@@ -6,7 +6,7 @@ android {
         applicationId project.getProperties().getOrDefault('APP_ID', 'com.raos.auto')
         versionCode VERSION_CODE
         versionName VERSION_NAME
-        base.archivesName = "raos-auto-$versionName"
+        base.archivesName = "fermata-$versionName"
 
         ndk {
             //noinspection ChromeOsAbiSupport
@@ -37,7 +37,7 @@ android {
             resValue "string", "mirror_fs_service_name", "@string/mirror_fs_service_name_release"
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
                     '../proguard-rules.pro', '../depends/utils/proguard-rules.pro'
-            signingConfig = (localProps['storeFile'] != null) ? signingConfigs.release : signingConfigs.debug
+            signingConfig = signingConfigs.release
             buildConfigField "boolean", 'D', 'false'
         }
 
@@ -50,18 +50,8 @@ android {
             resValue "string", "media_service_name_mobile", "@string/media_service_name_mobile_debug"
             resValue "string", "mirror_service_name", "@string/mirror_service_name_debug"
             resValue "string", "mirror_fs_service_name", "@string/mirror_fs_service_name_debug"
-            signingConfig = (localProps['storeFile'] != null) ? signingConfigs.release : signingConfigs.debug
+            signingConfig = signingConfigs.release
             buildConfigField "boolean", 'D', 'true'
-        }
-    }
-
-    // For Google Play: -PPLAY (see src/play/AndroidManifest.xml)
-    if (project.hasProperty('PLAY')) {
-        sourceSets {
-            autoRelease {
-                manifest.srcFile 'src/play/AndroidManifest.xml'
-                res.srcDirs += 'src/play/res'
-            }
         }
     }
 
@@ -84,7 +74,7 @@ android {
             resValue "string", "app_name", project.getProperties()
                     .getOrDefault('APP_NAME', "@string/app_name_auto")
             resValue "string", "media_service_name", "@string/media_service_name_auto"
-            resValue "drawable", "media_service_icon", "@drawable/launcher"
+            resValue "drawable", "media_service_icon", "@drawable/media_service"
             buildConfigField "boolean", 'AUTO', 'true'
             buildConfigField "boolean", 'ENABLE_GS', "${gradle.ext.enableGoogleServices}"
 

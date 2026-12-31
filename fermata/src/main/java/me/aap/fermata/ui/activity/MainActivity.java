@@ -199,6 +199,9 @@ public class MainActivity extends SplitCompatActivityBase
 			}, 1, MINUTES);
 		}
 
+		// RaOS Auto: the original project's releases are another app and are not offered here
+		if (BuildConfig.AUTO) return;
+
 		String reqUrl = "https://api.github.com/repos/AndreyPavlenko/Fermata/releases/latest";
 		HttpConnection.connect(o -> o.url(reqUrl), (resp, err) -> {
 			if (err != null) {

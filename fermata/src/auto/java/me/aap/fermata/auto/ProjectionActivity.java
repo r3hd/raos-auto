@@ -9,7 +9,6 @@ import static me.aap.utils.function.ResultConsumer.Cancel.isCancellation;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.database.ContentObserver;
-import android.media.projection.MediaProjectionConfig;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
@@ -51,7 +50,6 @@ public class ProjectionActivity extends ActivityBase {
 	@Override
 	protected void onDestroy() {
 		super.onDestroy();
-		// A phone turned on its side draws this again; only a page that was left is a refusal
 		if (isFinishing() && (promise != null)) promise.cancel();
 	}
 
@@ -143,10 +141,10 @@ public class ProjectionActivity extends ActivityBase {
 		AccessibilityEventDispatcherService.autoClickOnButton(
 				getString(R.string.media_projection_action_text));
 		var mm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-		// Newer phones first ask "one app or the whole screen", and one app is chosen already: the
-		// automatic press would then stop at a list of apps. Asked for the screen, they do not.
+		// Newer phones ask "one app or the whole screen" first and the automatic press stops there
 		return startActivityForResult(() -> (Build.VERSION.SDK_INT >= 34) ?
-				mm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) :
+				mm.createScreenCaptureIntent(
+						android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay()) :
 				mm.createScreenCaptureIntent());
 	}
 

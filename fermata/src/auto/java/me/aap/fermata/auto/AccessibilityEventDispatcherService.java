@@ -37,7 +37,6 @@ import java.util.Set;
 import me.aap.utils.log.Log;
 
 public class AccessibilityEventDispatcherService extends AccessibilityService {
-	private static final String SYSTEM_UI = "com.android.systemui";
 	private static String clickOnButton;
 	private static AccessibilityEventDispatcherService instance;
 	private final Set<Integer> windowIds =
@@ -60,13 +59,6 @@ public class AccessibilityEventDispatcherService extends AccessibilityService {
 		if (clickOnButton != null) Log.i("Disabled auto click on button with text: ", clickOnButton);
 		if (text != null) Log.i("Enabled auto click on button with text: ", text);
 		clickOnButton = text;
-	}
-
-	/** The window in front, as its app describes it, or null. */
-	@Nullable
-	static AccessibilityNodeInfo activeRoot() {
-		var ds = instance;
-		return (ds == null) ? null : ds.getRootInActiveWindow();
 	}
 
 	static boolean dispatchBack() {
@@ -267,8 +259,6 @@ public class AccessibilityEventDispatcherService extends AccessibilityService {
 		Log.i("Event received: ", event);
 		var root = getRootInActiveWindow();
 		if (root == null) return;
-		// The system's own question about sharing the screen, never a button of another app
-		if (!SYSTEM_UI.contentEquals(String.valueOf(root.getPackageName()))) return;
 		Log.i("Finding button by text: ", clickOnButton);
 		var btn = root.findAccessibilityNodeInfosByText(clickOnButton);
 		if (btn.isEmpty()) {
