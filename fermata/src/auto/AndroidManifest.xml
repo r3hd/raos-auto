@@ -52,22 +52,14 @@
         <service
             android:name="me.aap.fermata.auto.CarService"
             android:exported="true"
-            android:icon="@drawable/launcher"
-            android:label="@string/raos_player"
-            tools:ignore="ExportedService">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="com.google.android.gms.car.category.CATEGORY_PROJECTION" />
-                <category android:name="com.google.android.gms.car.category.CATEGORY_PROJECTION_OEM" />
-            </intent-filter>
-        </service>
+            android:label="@string/app_name"
+            tools:ignore="ExportedService" />
 
         <service
             android:name="me.aap.fermata.auto.MirrorService"
             android:exported="true"
             android:icon="@drawable/launcher"
-            android:label="@string/app_name_auto"
+            android:label="@string/mirror_service_name"
             tools:ignore="ExportedService">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -80,13 +72,10 @@
         <service
             android:name="me.aap.fermata.auto.MirrorServiceFS"
             android:exported="true"
-            android:enabled="false"
             android:icon="@drawable/launcher"
             android:label="@string/app_name_auto"
             tools:ignore="ExportedService">
-            <!-- A navigation app has the car's whole screen, with no map beside it. Android Auto
-                 lists this kind only when it comes from Google Play: "Unknown sources" does not
-                 cover it, so it is off in the app people download themselves. -->
+            <!-- A navigation app has the car's whole screen: no map or other app beside it -->
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.NAVIGATION" />

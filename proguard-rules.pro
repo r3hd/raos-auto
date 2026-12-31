@@ -14,5 +14,4 @@
 
 -keepnames class androidx.media3.exoplayer.ExoPlayerImpl { *; }
 -keepnames class androidx.media3.exoplayer.ExoPlayerImplInternal { *; }
--keep class android.support.car.** { *; }
 -keep class com.google.android.apps.auto.sdk.** { *; }

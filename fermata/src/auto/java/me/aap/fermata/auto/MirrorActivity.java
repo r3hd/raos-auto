@@ -45,7 +45,6 @@ public class MirrorActivity extends CarActivity implements SurfaceHolder.Callbac
 	private MirrorDisplay md;
 	private SurfaceContainer sc;
 	private CarFace face;
-	private DrivingWatch watch;
 	private final Runnable onHome = this::updateFace;
 	private ToolBar toolBar;
 
@@ -84,23 +83,20 @@ public class MirrorActivity extends CarActivity implements SurfaceHolder.Callbac
 		v.addView(tb);
 		v.setLayoutParams(new ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT));
 		setContentView(v);
-		watch = new DrivingWatch(FermataApplication.get(), this::updateFace);
 		LauncherActivity.setOnChange(onHome);
 		updateFace();
 	}
 
 	private void updateFace() {
-		if ((face == null) || (watch == null)) return;
-		var state = md.isRunning() ? CarFace.now(watch) : CarFace.State.APP;
-		face.show(state);
-		if (state == CarFace.State.HOME) toolBar.setVisibility(View.GONE);
+		if (face == null) return;
+		face.show(md.isRunning() && (LauncherActivity.getActiveInstance() != null));
+		if (face.isOn()) toolBar.setVisibility(View.GONE);
 		else toolBar.show();
 	}
 
 	@Override
 	public void onDestroy() {
 		LauncherActivity.clearOnChange(onHome);
-		watch.close();
 		face = null;
 		md.release();
 		md = null;

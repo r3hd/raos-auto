@@ -52,11 +52,14 @@ public class RaosHomeActivity extends Activity {
 	private TextView turnOn;
 	/** The permission whose page was opened by "turn on what is missing". */
 	private Row asked;
+	/** Sent to allow installing first: the install goes on when they come back. */
+	private boolean installing;
 	private final List<Row> rows = new ArrayList<>();
 
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
+		SelfInstall.cleanUp(this);
 		if ((savedInstanceState == null) && HostedMirror.open(this, getIntent())) {
 			finish();
 			return;
@@ -126,6 +129,9 @@ public class RaosHomeActivity extends Activity {
 		card.setPadding(dp(4), dp(4), dp(4), dp(4));
 		col.addView(card);
 
+		// Its page is the installer, not a settings page: see act()
+		addRow(card, getString(R.string.raos_perm_car), getString(R.string.raos_perm_car_why),
+				() -> SelfInstall.isDone(this), null);
 		addRow(card, getString(R.string.raos_perm_access), getString(R.string.raos_perm_access_why),
 				this::accessibilityEnabled, () -> toOwnRow(Settings.ACTION_ACCESSIBILITY_SETTINGS,
 						AccessibilityEventDispatcherService.class));
@@ -202,6 +208,11 @@ public class RaosHomeActivity extends Activity {
 		super.onResume();
 		if (summary == null) return;
 		refresh();
+		if (installing) {
+			installing = false;
+			if (getPackageManager().canRequestPackageInstalls()) SelfInstall.start(this);
+			return;
+		}
 		// Back from a page where the permission was turned on: straight to the next one. One left
 		// off stops here, so nobody is sent round in circles.
 		if (asked != null) {
@@ -228,8 +239,16 @@ public class RaosHomeActivity extends Activity {
 		for (var r : rows) {
 			if (r.ok) continue;
 			asked = r;
-			open(r.intent.get());
+			act(r);
 			return;
+		}
+	}
+
+	private void act(Row r) {
+		if (r.intent != null) {
+			open(r.intent.get());
+		} else {
+			installing = !SelfInstall.start(this);
 		}
 	}
 
@@ -295,7 +314,7 @@ public class RaosHomeActivity extends Activity {
 		var r = new Row(status, check, intent);
 		status.setOnClickListener(v -> {
 			if (r.ok) return;
-			open(intent.get());
+			act(r);
 		});
 		rows.add(r);
 		r.refresh();

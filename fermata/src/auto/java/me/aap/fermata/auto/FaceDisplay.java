@@ -36,7 +36,6 @@ final class FaceDisplay implements SurfaceHolder.Callback {
 	private final VirtualDisplay display;
 	private final Presentation window;
 	private final CarFace face;
-	private final DrivingWatch watch;
 	private final Runnable onHome = this::update;
 	private final int dpi;
 	private final float centerX, centerY;
@@ -72,7 +71,6 @@ final class FaceDisplay implements SurfaceHolder.Callback {
 			display.release();
 			throw err;
 		}
-		watch = new DrivingWatch(ctx, this::update);
 		LauncherActivity.setOnChange(onHome);
 		update();
 	}
@@ -94,23 +92,17 @@ final class FaceDisplay implements SurfaceHolder.Callback {
 	}
 
 	void update() {
-		if (watch == null) return;
-		face.show(state());
-	}
-
-	private CarFace.State state() {
-		return md.isRunning() ? CarFace.now(watch) : CarFace.State.APP;
+		face.show(md.isRunning() && (LauncherActivity.getActiveInstance() != null));
 	}
 
 	/** Whether RaOS Auto's own screen is seen, and not the mirrored app. */
 	boolean isFace() {
-		return face.getVisibility() == View.VISIBLE;
+		return face.isOn();
 	}
 
 	void close() {
 		endScroll(MotionEvent.ACTION_CANCEL);
 		LauncherActivity.clearOnChange(onHome);
-		watch.close();
 		window.dismiss();
 		if (mirror != null) md.releaseSurface(mirror);
 		mirror = null;

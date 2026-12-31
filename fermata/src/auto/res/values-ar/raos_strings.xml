@@ -19,7 +19,6 @@
     <string name="raos_based_on">مبني على Fermata Auto · رخصة GPL-3.0 · github.com/r3hd/raos-auto</string>
     <string name="raos_add">إضافة</string>
     <string name="raos_back">رجوع</string>
-    <string name="raos_parked_only">الفيديو يظهر والسيارة واقفة</string>
     <string name="raos_added">✓ مضاف</string>
     <string name="raos_car_apps">تطبيقات السيارة</string>
     <string name="raos_car_apps_why">اختر التطبيقات اللي تبيها على شاشة السيارة. سجّل دخولك في كل تطبيق من الجوال، مرة وحدة.</string>
@@ -34,4 +33,8 @@
     <string name="raos_car_setup_open">افتح إعدادات Android Auto</string>
     <string name="raos_connecting">جارٍ التشغيل…</string>
     <string name="raos_rejected">الجوال ما شارك شاشته. افتح قفله، ثم المس هنا للمحاولة مرة ثانية.</string>
+    <string name="raos_perm_car">الظهور في شاشة السيارة</string>
+    <string name="raos_perm_car_why">يعيد تثبيت التطبيق ويسجّله كأنه من Google Play، لأن Android Auto يطلب هذا. اضغط «تحديث» لما يسألك.</string>
+    <string name="raos_preparing">جارٍ تجهيز التطبيق…</string>
+    <string name="raos_install_failed">ما فتح المثبّت. جرّب مرة ثانية.</string>
 </resources>
