@@ -3,6 +3,7 @@ package me.aap.fermata.auto;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -27,5 +28,15 @@ public class RaosAutoTest {
 		assertArrayEquals(new String[]{"a", "com.netflix.mediaclient#z"},
 				CarApps.upgrade(new String[]{"a", "com.netflix.mediaclient#z"}));
 		assertFalse(CarApps.isApp("com.android.chrome.beta", "com.android.chrome"));
+	}
+
+	@Test
+	public void newerVersions() {
+		assertTrue(SelfInstall.isNewer("2.5.1", "2.5.0"));
+		assertTrue(SelfInstall.isNewer("2.10.0", "2.9.1"));
+		assertTrue(SelfInstall.isNewer("3", "2.9.1"));
+		assertFalse(SelfInstall.isNewer("2.5.0", "2.5.0"));
+		assertFalse(SelfInstall.isNewer("2.4.9", "2.5.0"));
+		assertFalse(SelfInstall.isNewer("(latest)", "2.5.0"));
 	}
 }

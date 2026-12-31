@@ -25,6 +25,11 @@ public interface FermataActivity extends AppActivity {
 	default void stopInput() {
 	}
 
+	/** Whether typing is done on the car's own keyboard, which gives the whole text at once. */
+	default boolean usesHostKeyboard() {
+		return false;
+	}
+
 	default boolean isInputActive() {
 		return false;
 	}

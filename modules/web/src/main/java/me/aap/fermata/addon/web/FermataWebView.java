@@ -30,8 +30,11 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.webkit.UserAgentMetadata;
 import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewFeature;
+
+import org.json.JSONObject;
 
 import java.util.List;
 import java.util.regex.Matcher;
@@ -61,6 +64,8 @@ public class FermataWebView extends WebView
 	private FermataWebClient webClient;
 	private FermataChromeClient chrome;
 	private boolean keyNavigation;
+	/** A film site, which gives a phone only a link to its app: opened as on a computer. */
+	private boolean site;
 
 	public FermataWebView(Context context) {
 		this(context, null);
@@ -147,13 +152,14 @@ public class FermataWebView extends WebView
 		if (getClass() != FermataWebView.class) return;
 
 		WebSettings s = getSettings();
-		boolean v = a.getPreferenceStore().getBooleanPref(a.getDesktopVersionPref());
+		boolean v = site || a.getPreferenceStore().getBooleanPref(a.getDesktopVersionPref());
 		String ua = v ? UserAgent.getUaDesktop(s, a) : UserAgent.getUa(s, a);
 		s.setUseWideViewPort(v);
 
 		try {
 			Log.d("Setting User-Agent to " + ua);
 			s.setUserAgentString(ua);
+			if (BuildConfig.AUTO) setHints(v);
 		} catch (Exception ex) {
 			Log.e(ex, "Invalid User-Agent: ", ua);
 			String msg = ex.getLocalizedMessage();
@@ -162,6 +168,20 @@ public class FermataWebView extends WebView
 		}
 
 		if (reload) reload();
+	}
+
+	void setSite(boolean site) {
+		if (this.site == site) return;
+		this.site = site;
+		setDesktopMode(getAddon(), false);
+	}
+
+	/** The same answer in the browser's hints as in its name, so a site is not told two things. */
+	private void setHints(boolean desktop) {
+		if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) return;
+		var m = new UserAgentMetadata.Builder(WebSettingsCompat.getUserAgentMetadata(getSettings()));
+		WebSettingsCompat.setUserAgentMetadata(getSettings(),
+				m.setMobile(!desktop).setPlatform(desktop ? "Linux" : "Android").build());
 	}
 
 	@SuppressWarnings("deprecation")
@@ -305,23 +325,29 @@ public class FermataWebView extends WebView
 	}
 
 	private void checkTextInput() {
-		if (!BuildConfig.AUTO || isKeyboardActive()) return;
+		if (!BuildConfig.AUTO) return;
+		FermataActivity activity = getActivity().map(MainActivityDelegate::getAppActivity).peek();
+		if ((activity == null) || activity.isInputActive()) return;
+		// Not for a button or a check box, which are inputs too
+		String filter = activity.usesHostKeyboard() ?
+				" && ['text','search','url','email','tel','number','password'].includes(e.type)" : "";
 
 		Log.d("checkTextInput");
-		loadUrl("javascript:\n" + "function checkInput() {\n" + "  var e =  document.activeElement;" +
-				"\n" + "  if (e == null) return;\n" + "  if (e instanceof HTMLInputElement) {\n" + "    " +
-				JS_EVENT + '(' + JS_EDIT + ", e.value);\n" +
-				"  } else if(e.getAttribute('contenteditable') == 'true') {\n" + "    " + JS_EVENT + '(' +
-				JS_EDIT + ", e.innerText);\n" + "  }\n" + "}\n" + "setTimeout(checkInput, 500);");
+		loadUrl("javascript:setTimeout(function(){var e=document.activeElement;" +
+				"if(!e || e.readOnly || e.disabled) return;" +
+				"if(e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement" + filter + ")) " +
+				JS_EVENT + '(' + JS_EDIT + ",e.value);" +
+				"else if(e.isContentEditable) " + JS_EVENT + '(' + JS_EDIT + ",e.innerText);},500)");
 	}
 
 	private void setTextInput(CharSequence text) {
 		if (!BuildConfig.AUTO) return;
 
-		Log.d(text);
 		loadUrl(
-				"javascript:\n" + "var e =  document.activeElement;\n" + "var text = '" + text + "';\n" +
-						"if (e.isContentEditable) e.innerText = text;\n" + "else e.value = text;\n" +
+				"javascript:\n" + "var e =  document.activeElement;\n" + "var text = " + JSONObject.quote(text.toString()) + ";\n" +
+						"if (e.isContentEditable) e.innerText = text;\n" + "else {\n" +
+						"  var d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value');\n" +
+						"  if (d && d.set) d.set.call(e, text); else e.value = text;\n" + "}\n" +
 						"e.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true }));\n" +
 						"e.dispatchEvent(new KeyboardEvent('keypress', { bubbles: true }));\n" +
 						"e.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: " +
@@ -336,7 +362,11 @@ public class FermataWebView extends WebView
 		loadUrl("""
 				javascript:
 				var ae = document.activeElement;
-				if (ae.form != null) {
+				// Only a search is sent off by itself: a form to sign in with has more to fill in, and
+				// its own button
+				var search = ae.type == 'search' || (ae.closest && ae.closest('[role=search]')) ||
+				  ['q', 'query', 'search', 'search_query'].includes(ae.name);
+				if (ae.form != null && search) {
 				  ae.form.submit();
 				} else {
 				  var e = new KeyboardEvent('keydown',
@@ -367,13 +397,6 @@ public class FermataWebView extends WebView
 	public void hideKeyboard() {
 		if (!BuildConfig.AUTO) return;
 		getActivity().onSuccess(a -> a.getAppActivity().stopInput());
-	}
-
-	private boolean isKeyboardActive() {
-		if (!BuildConfig.AUTO) return false;
-
-		FermataActivity a = getActivity().map(MainActivityDelegate::getAppActivity).peek();
-		return (a != null) && a.isInputActive();
 	}
 
 	@Override

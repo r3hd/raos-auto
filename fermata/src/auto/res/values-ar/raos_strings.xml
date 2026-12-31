@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="raos_home_how">وصّل جوالك بالسيارة، وافتح RaOS Auto من شاشة السيارة، واختر التطبيق اللي تبيه.</string>
+    <string name="raos_home_how">وصّل جوالك بالسيارة، وافتح RaOS Auto من شاشة السيارة، واختر التطبيق اللي تبيه. يوتيوب ونتفلكس وشاهد يشتغلون داخل السيارة نفسها، والجوال يقدر يكون مقفول.</string>
     <string name="raos_permissions">الصلاحيات</string>
     <string name="raos_perm_overlay">الظهور فوق التطبيقات</string>
     <string name="raos_perm_overlay_why">عشان يبدأ الميرور ويطلّع أزرار التحكم</string>
@@ -37,4 +37,9 @@
     <string name="raos_perm_car_why">يعيد تثبيت التطبيق ويسجّله كأنه من Google Play، لأن Android Auto يطلب هذا. اضغط «تحديث» لما يسألك.</string>
     <string name="raos_preparing">جارٍ تجهيز التطبيق…</string>
     <string name="raos_install_failed">ما فتح المثبّت. جرّب مرة ثانية.</string>
+    <string name="raos_update">تحديث إلى %1$s</string>
+    <string name="raos_updating">جارٍ التحميل… %1$d%%</string>
+    <string name="raos_player">المشغّل</string>
+    <string name="raos_sign_in">سجّل دخولك مرة وحدة</string>
+    <string name="raos_sign_in_why">سجّل دخولك هنا في موقع الخدمة نفسه. ينحفظ للسيارة، وما يطلبه منك كل مرة تركبها.</string>
 </resources>

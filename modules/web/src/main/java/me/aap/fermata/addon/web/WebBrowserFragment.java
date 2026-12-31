@@ -48,7 +48,10 @@ import me.aap.utils.ui.view.ToolBarView;
 @SuppressWarnings("unused")
 public class WebBrowserFragment extends MainActivityFragment
 		implements OverlayMenu.SelectionHandler, MainActivityListener {
+	/** Before an address: a site opened as an app of its own, without the browser's bar. */
+	public static final String SITE = "site:";
 	private boolean fullScreenOnResume;
+	private String site;
 
 	@Override
 	public int getFragmentId() {
@@ -74,7 +77,8 @@ public class WebBrowserFragment extends MainActivityFragment
 		FermataWebClient webClient = new FermataWebClient();
 		FermataChromeClient chromeClient = new FermataChromeClient(webView, fullScreenView);
 		webView.init(addon, webClient, chromeClient);
-		webView.loadUrl(addon.getLastUrl());
+		webView.setSite(site != null);
+		webView.loadUrl((site != null) ? site : addon.getLastUrl());
 		MainActivityDelegate.getActivityDelegate(ctx).onSuccess(this::registerListeners);
 	}
 
@@ -146,7 +150,13 @@ public class WebBrowserFragment extends MainActivityFragment
 
 	@Override
 	public void setInput(Object input) {
-		loadUrl(input.toString());
+		String url = input.toString();
+		boolean isSite = url.startsWith(SITE);
+		site = isSite ? url.substring(SITE.length()) : null;
+		FermataWebView v = getWebView();
+		if (v != null) v.setSite(isSite);
+		if (isSite && (v != null)) v.loadUrl(site);
+		else if (!isSite) loadUrl(url);
 	}
 
 	public void loadUrl(String url) {
@@ -207,7 +217,7 @@ public class WebBrowserFragment extends MainActivityFragment
 
 	@Override
 	public ToolBarView.Mediator getToolBarMediator() {
-		return WebToolBarMediator.getInstance();
+		return (site != null) ? ToolBarView.Mediator.Invisible.instance : WebToolBarMediator.getInstance();
 	}
 
 	@Nullable

@@ -1,18 +1,17 @@
 package me.aap.fermata.auto;
 
-import static android.os.SystemClock.uptimeMillis;
-import static android.view.MotionEvent.ACTION_DOWN;
-import static android.view.MotionEvent.ACTION_MOVE;
-import static android.view.MotionEvent.ACTION_UP;
 import static androidx.core.graphics.drawable.IconCompat.createWithResource;
 
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.car.app.AppManager;
 import androidx.car.app.CarAppService;
 import androidx.car.app.CarContext;
 import androidx.car.app.Screen;
+import androidx.car.app.ScreenManager;
 import androidx.car.app.Session;
 import androidx.car.app.SessionInfo;
 import androidx.car.app.SurfaceCallback;
@@ -20,21 +19,21 @@ import androidx.car.app.SurfaceContainer;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
 import androidx.car.app.model.CarIcon;
+import androidx.car.app.model.SearchTemplate;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.NavigationTemplate;
 import androidx.car.app.validation.HostValidator;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 
+import java.util.function.Consumer;
+
 import me.aap.fermata.FermataApplication;
 import me.aap.fermata.R;
-import me.aap.utils.concurrent.HandlerExecutor;
-import me.aap.utils.function.Cancellable;
 import me.aap.utils.log.Log;
 
 public class MirrorServiceFS extends CarAppService {
 	private MirrorDisplay md;
-	static SurfaceContainer sc;
 
 	@Override
 	public void onCreate() {
@@ -77,16 +76,10 @@ public class MirrorServiceFS extends CarAppService {
 						"1ca8dcc0bed3cbd872d2cb791200c0292ca9975768a82d676b8b424fb65b5295").build();
 	}
 
-	private final class MirrorScreen extends Screen implements SurfaceCallback {
-		private final HandlerExecutor handler = FermataApplication.get().getHandler();
-		private float scrollStartX;
-		private float scrollStartY;
-		private float scrollX;
-		private float scrollY;
-		private long scrollDownTime;
-		private long scrollMoveTime;
-		private Cancellable scrollUp;
+	private final class MirrorScreen extends Screen implements SurfaceCallback, CarPlayer.Keyboard {
+		private final Handler handler = new Handler(Looper.getMainLooper());
 		private FaceDisplay face;
+		private Screen typing;
 
 		MirrorScreen(@NonNull CarContext ctx) {
 			super(ctx);
@@ -102,25 +95,19 @@ public class MirrorServiceFS extends CarAppService {
 
 		@Override
 		public void onSurfaceAvailable(@NonNull SurfaceContainer sc) {
-			if (sc.getSurface() == null) return;
-			scrollStartX = sc.getWidth() / 2f;
-			scrollStartY = sc.getHeight() / 2f;
-			closeFace();
-			MirrorServiceFS.sc = null;
+			if ((sc.getSurface() == null) || (sc.getWidth() <= 0) || (sc.getHeight() <= 0)) return;
 			try {
-				face = new FaceDisplay(FermataApplication.get(), md, sc);
+				if (face != null) face.setSurface(sc);
+				else face = new FaceDisplay(FermataApplication.get(), md, sc, this);
 			} catch (Exception err) {
-				Log.e(err, "Failed to draw RaOS Auto's own screen, mirroring the phone's");
-				MirrorServiceFS.sc = sc;
-				md.setSurface(sc);
+				Log.e(err, "Failed to draw RaOS Auto on the car's screen");
 			}
 		}
 
-		private void endScroll() {
-			if (scrollUp == null) return;
-			scrollUp.cancel();
-			scrollUp = null;
-			md().motionEvent(scrollDownTime, uptimeMillis(), ACTION_UP, scrollX, scrollY);
+		/** The surface goes for a moment when the car changes its layout: what plays goes on. */
+		@Override
+		public void onSurfaceDestroyed(@NonNull SurfaceContainer sc) {
+			if (face != null) face.setSurface(null);
 		}
 
 		private void closeFace() {
@@ -128,72 +115,50 @@ public class MirrorServiceFS extends CarAppService {
 			face = null;
 		}
 
-		private boolean faceShown() {
-			return (face != null) && face.isFace();
-		}
-
-		@Override
-		public void onSurfaceDestroyed(@NonNull SurfaceContainer sc) {
-			closeFace();
-			if (MirrorServiceFS.sc != null) md.releaseSurface(MirrorServiceFS.sc);
-			MirrorServiceFS.sc = null;
-		}
-
 		@Override
 		public void onClick(float x, float y) {
-			if (face != null) {
-				endScroll();
-				face.tap(x, y);
-				return;
-			}
-			if (scrollUp != null) {
-				scrollUp.cancel();
-				scrollUp = null;
-			}
-			md().tap(x, y);
+			if (face != null) face.tap(x, y);
 		}
 
 		@Override
 		public void onScroll(float distanceX, float distanceY) {
-			if (faceShown()) {
-				face.scroll(distanceX, distanceY);
-				return;
-			}
-			var md = md();
-			var time = uptimeMillis();
-			scrollMoveTime = time;
-			if (scrollUp == null) {
-				scrollX = scrollStartX;
-				scrollY = scrollStartY;
-				if (!md.motionEvent(time, time, ACTION_DOWN, scrollX, scrollY)) return;
-				scrollDownTime = time;
-				scheduleScrollUp(500);
-			}
-			scrollX -= distanceX;
-			scrollY -= distanceY;
-			md.motionEvent(scrollDownTime, time, ACTION_MOVE, scrollX, scrollY);
-		}
-
-		private void scheduleScrollUp(long delay) {
-			scrollUp = handler.schedule(() -> {
-				if (scrollUp == null) return;
-				var time = uptimeMillis();
-				var end = scrollMoveTime + delay;
-				if (end > time) {
-					scheduleScrollUp(end - time);
-				} else {
-					scrollUp = null;
-					md().motionEvent(scrollDownTime, time, ACTION_UP, scrollX, scrollY);
-				}
-			}, delay);
+			if (face != null) face.scroll(distanceX, distanceY);
 		}
 
 		@Override
 		public void onScale(float focusX, float focusY, float scaleFactor) {
-			if (faceShown()) return;
-			scrollStartX = focusX;
-			scrollStartY = focusY;
-			md().scale(focusX, focusY, scaleFactor > 1f);
+			if ((face != null) && face.isPhone()) md.scale(focusX, focusY, scaleFactor > 1f);
+		}
+
+		@Override
+		public void open(String initial, Consumer<String> done, Runnable closed) {
+			var ctx = getCarContext();
+			typing = new Screen(ctx) {
+				@NonNull
+				@Override
+				public Template onGetTemplate() {
+					return new SearchTemplate.Builder(new SearchTemplate.SearchCallback() {
+						@Override
+						public void onSearchSubmitted(@NonNull String text) {
+							setResult(text);
+							finish();
+						}
+					}).setHeaderAction(Action.BACK).setInitialSearchText(initial)
+							.setShowKeyboardByDefault(true).build();
+				}
+			};
+			ctx.getCarService(ScreenManager.class).pushForResult(typing, r -> {
+				typing = null;
+				handler.post(() -> {
+					closed.run();
+					if (r instanceof String text) done.accept(text);
+				});
+			});
+		}
+
+		@Override
+		public void close() {
+			if (typing != null) typing.finish();
 		}
 
 		@NonNull
@@ -201,21 +166,17 @@ public class MirrorServiceFS extends CarAppService {
 		public Template onGetTemplate() {
 			var homeButton = new Action.Builder().setIcon(
 							new CarIcon.Builder(createWithResource(getCarContext(), R.drawable.home)).build())
-					.setOnClickListener(MirrorActivity::onHomeButtonClick).build();
+					.setOnClickListener(() -> {
+						if (face != null) face.home();
+					}).build();
 			var backButton = new Action.Builder().setIcon(
 							new CarIcon.Builder(createWithResource(getCarContext(), R.drawable.back)).build())
 					.setOnClickListener(() -> {
-						if (!faceShown()) MirrorActivity.onBackButtonClick();
-						else face.back();
+						if (face != null) face.back();
 					}).build();
 			return new NavigationTemplate.Builder().setActionStrip(
 							new ActionStrip.Builder().addAction(homeButton).addAction(backButton).build())
 					.setMapActionStrip(new ActionStrip.Builder().addAction(Action.PAN).build()).build();
-		}
-
-		private MirrorDisplay md() {
-			if (sc != null) md.setSurface(sc);
-			return md;
 		}
 	}
 }

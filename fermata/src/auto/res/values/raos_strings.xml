@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="raos_home_how">Connect your phone to the car, open RaOS Auto on the car screen, and choose an app.</string>
+    <string name="raos_home_how">Connect your phone to the car, open RaOS Auto on the car screen, and choose an app. YouTube, Netflix and Shahid run in the car itself, and the phone may be locked.</string>
     <string name="raos_permissions">Permissions</string>
     <string name="raos_perm_overlay">Display over other apps</string>
     <string name="raos_perm_overlay_why">Starts the mirror and shows the control buttons</string>
@@ -37,4 +37,9 @@
     <string name="raos_perm_car_why">Installs the app again, recorded as from Google Play, which Android Auto asks for. Press Update when asked.</string>
     <string name="raos_preparing">Preparing the app…</string>
     <string name="raos_install_failed">The installer did not open. Try again.</string>
+    <string name="raos_update">Update to %1$s</string>
+    <string name="raos_updating">Downloading… %1$d%%</string>
+    <string name="raos_player">Player</string>
+    <string name="raos_sign_in">Sign in once</string>
+    <string name="raos_sign_in_why">Sign in here, on the site itself. It is kept for the car, and you are not asked again each drive.</string>
 </resources>

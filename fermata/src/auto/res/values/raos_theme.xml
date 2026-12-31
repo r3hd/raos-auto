@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- RaOS Official (dark) for the player inside the car: the night, glass violet and white -->
+    <style name="AppTheme.Raos">
+        <item name="android:windowBackground">@color/raos_night</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:colorBackground">#01020A</item>
+        <item name="android:editTextColor">#FAFAFA</item>
+        <item name="colorPrimaryDark">#0E0E18</item>
+        <item name="colorPrimary">#0E0E18</item>
+        <item name="colorOnPrimary">#C4B5FD</item>
+        <item name="android:textColorPrimary">#FAFAFA</item>
+        <item name="colorSecondary">#01020A</item>
+        <item name="colorOnSecondary">#C4B5FD</item>
+        <item name="android:textColorSecondary">#FAFAFA</item>
+        <item name="boxStrokeColor">#807C3AED</item>
+        <item name="alpha">1</item>
+        <item name="colorSecondaryVariant">#7C3AED</item>
+        <item name="android:textColorTertiary">#FAFAFA</item>
+        <item name="colorSurface">#161622</item>
+        <item name="colorOnSurface">#FAFAFA</item>
+        <item name="colorPrimarySurface">#161622</item>
+        <item name="colorOnPrimarySurface">#FAFAFA</item>
+        <item name="colorAccent">#7C3AED</item>
+        <item name="rippleColor">#7C3AED</item>
+        <item name="android:textColorHint">#A1A1AA</item>
+        <item name="colorControlNormal">#C4B5FD</item>
+        <item name="colorControlActivated">#7C3AED</item>
+    </style>
+</resources>

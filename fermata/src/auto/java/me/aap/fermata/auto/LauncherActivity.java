@@ -103,7 +103,7 @@ public class LauncherActivity extends AppCompatActivity {
 
 		MainActivityDelegate.setTheme(this, true);
 		setRequestedOrientation();
-		setContentView(home = new HomeView(this, true));
+		setContentView(home = new HomeView(this, null));
 		getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF09090B));
 		var w = getWindow();
 		w.addFlags(
@@ -150,19 +150,18 @@ public class LauncherActivity extends AppCompatActivity {
 	 * screen.
 	 */
 	static final class HomeView extends FrameLayout {
-		private final AppCompatImageView logo;
+		private final LogoView logo;
 		private final AppListView list;
 
-		HomeView(Context ctx, boolean withSky) {
+		/** With an opener it is on the car's own screen, whose sky is already under it. */
+		HomeView(Context ctx, @Nullable CarFace.Opener opener) {
 			super(ctx);
-			list = new AppListView(ctx);
+			list = new AppListView(ctx, opener);
 			setLayoutDirection(LAYOUT_DIRECTION_LOCALE);
 
-			if (withSky) addView(new SpaceView(ctx), new LayoutParams(MATCH_PARENT, MATCH_PARENT));
+			if (opener == null) addView(new SpaceView(ctx), new LayoutParams(MATCH_PARENT, MATCH_PARENT));
 
-			logo = new AppCompatImageView(ctx);
-			logo.setImageResource(R.drawable.raos_logo);
-			logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+			logo = new LogoView(ctx);
 			logo.setContentDescription("RaOS Solutions Factory");
 			addView(logo);
 
@@ -211,12 +210,51 @@ public class LauncherActivity extends AppCompatActivity {
 		}
 	}
 
+	/** A site's tile where its app is not on the phone. */
+	private static final class SiteIcon extends Drawable {
+		private final android.graphics.Paint paint =
+				new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+		private final CarSite site;
+
+		SiteIcon(CarSite site, Typeface font) {
+			this.site = site;
+			paint.setTypeface(font);
+			paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+		}
+
+		@Override
+		public void draw(@NonNull android.graphics.Canvas c) {
+			var b = getBounds();
+			float s = Math.min(b.width(), b.height());
+			paint.setColor(site.color);
+			c.drawRoundRect(b.left, b.top, b.right, b.bottom, s * 0.23f, s * 0.23f, paint);
+			paint.setColor(0xFFFFFFFF);
+			paint.setTextSize(s * 0.5f);
+			c.drawText(Objects.requireNonNull(site.label).substring(0, 1), b.exactCenterX(),
+					b.exactCenterY() - (paint.ascent() + paint.descent()) / 2, paint);
+		}
+
+		@Override
+		public void setAlpha(int alpha) {
+		}
+
+		@Override
+		public void setColorFilter(@Nullable android.graphics.ColorFilter f) {
+		}
+
+		@Override
+		public int getOpacity() {
+			return android.graphics.PixelFormat.TRANSLUCENT;
+		}
+	}
+
 	private static final class AppListView extends RecyclerView {
 		private final List<AppInfo> apps;
 		private SelectAppInfo[] selectApps;
 		private final Animation animation;
 		private final Drawable addIcon;
 		private Drawable exitIcon;
+		private Drawable playerIcon;
 		private Drawable backIcon;
 		private Drawable checkedIcon;
 		private Drawable uncheckedIcon;
@@ -226,9 +264,12 @@ public class LauncherActivity extends AppCompatActivity {
 		private final int textMargin;
 		private final int textHeight;
 		private final Typeface font;
+		@Nullable
+		private final CarFace.Opener opener;
 
-		public AppListView(@NonNull Context ctx) {
+		public AppListView(@NonNull Context ctx, @Nullable CarFace.Opener opener) {
 			super(ctx);
+			this.opener = opener;
 			apps = loadAppList();
 			animation = AnimationUtils.loadAnimation(ctx, me.aap.utils.R.anim.button_press);
 			addIcon = loadIcon(R.drawable.raos_plus);
@@ -265,6 +306,14 @@ public class LauncherActivity extends AppCompatActivity {
 			var exitApp = AppInfo.EXIT.pkg + '#' + AppInfo.EXIT.name;
 
 			for (var app : selectedApps) {
+				var site = (opener == null) ? null : CarSite.of(app);
+				if (site == CarSite.PLAYER) continue;
+				if (site != null) {
+					// Runs in the car: the app need not be on the phone
+					var name = (app.length() > site.pkg.length()) ? app.substring(site.pkg.length() + 1) : "";
+					apps.add(new AppInfo(site.pkg, name, site.label, siteIcon(pm, site)));
+					continue;
+				}
 				for (var info : allApps) {
 					var pkg = info.activityInfo.packageName;
 					if (app.equals(addApp)) {
@@ -287,7 +336,20 @@ public class LauncherActivity extends AppCompatActivity {
 			}
 
 			if (addApp != null) apps.add(AppInfo.ADD);
+			if (opener != null) {
+				int add = apps.indexOf(AppInfo.ADD);
+				apps.add(add, AppInfo.PLAYER);
+			}
 			return apps;
+		}
+
+		/** The app's own icon where the phone has it, and otherwise its first letter on its colour. */
+		private Drawable siteIcon(PackageManager pm, CarSite site) {
+			try {
+				return pm.getApplicationIcon(site.pkg);
+			} catch (PackageManager.NameNotFoundException ignore) {
+				return new SiteIcon(site, font);
+			}
 		}
 
 		@SuppressLint("NotifyDataSetChanged")
@@ -307,14 +369,16 @@ public class LauncherActivity extends AppCompatActivity {
 		private void selectApps() {
 			for (var app : selectApps) {
 				if (app.selected) {
-					if (!apps.contains(app)) {
+					if (apps.stream().noneMatch(a -> a.equals(app) ||
+							(a.name.isEmpty() && a.pkg.equals(app.pkg)))) {
 						var idx = apps.size();
-						if (apps.get(idx - 1).equals(AppInfo.ADD)) idx -= 1;
+						while ((idx > 0) && (apps.get(idx - 1).equals(AppInfo.ADD) ||
+								apps.get(idx - 1).equals(AppInfo.PLAYER))) idx--;
 						var ai = new AppInfo(app.pkg, app.name, app.label, app.icon());
 						apps.add(idx, AppInfo.EXIT.equals(ai) ? AppInfo.EXIT : ai);
 					}
 				} else {
-					apps.remove(app);
+					apps.removeIf(a -> a.equals(app) || (a.name.isEmpty() && a.pkg.equals(app.pkg)));
 				}
 			}
 			saveApps();
@@ -323,7 +387,9 @@ public class LauncherActivity extends AppCompatActivity {
 		}
 
 		private void saveApps() {
-			CarApps.set(CollectionUtils.mapToArray(apps, i -> i.pkg + '#' + i.name, String[]::new));
+			CarApps.set(CollectionUtils.mapToArray(
+					CollectionUtils.filter(apps, i -> !AppInfo.PLAYER.equals(i)),
+					i -> i.name.isEmpty() ? i.pkg : i.pkg + '#' + i.name, String[]::new));
 		}
 
 		/**
@@ -360,6 +426,7 @@ public class LauncherActivity extends AppCompatActivity {
 					new AppInfo(FermataApplication.get().getPackageName(), "add", null, null);
 			private static final AppInfo BACK =
 					new AppInfo(FermataApplication.get().getPackageName(), "back", null, null);
+			private static final AppInfo PLAYER = new AppInfo(CarSite.PLAYER.pkg, "", null, null);
 			private static final AppInfo EXIT =
 					new AppInfo(FermataApplication.get().getPackageName(), "exit", null, null);
 			final String pkg;
@@ -456,6 +523,10 @@ public class LauncherActivity extends AppCompatActivity {
 				if (appInfo == AppInfo.ADD) {
 					tile(addIcon);
 					text.setText(R.string.raos_add);
+				} else if (appInfo == AppInfo.PLAYER) {
+					if (playerIcon == null) playerIcon = loadIcon(R.drawable.raos_player);
+					tile(playerIcon);
+					text.setText(R.string.raos_player);
 				} else if (appInfo == AppInfo.BACK) {
 					if (backIcon == null) backIcon = loadIcon(R.drawable.back_circle);
 					tile(backIcon);
@@ -537,16 +608,25 @@ public class LauncherActivity extends AppCompatActivity {
 						selectApps[i] = new SelectAppInfo(pm, allApps.get(i - 1));
 					}
 					Arrays.sort(selectApps, 1, selectApps.length);
-					for (var app : selectApps) app.selected = AppListView.this.apps.contains(app);
+					for (var app : selectApps) {
+						app.selected = AppListView.this.apps.stream().anyMatch(a -> a.equals(app) ||
+								(a.name.isEmpty() && a.pkg.equals(app.pkg)));
+					}
 					Objects.requireNonNull(getAdapter()).notifyDataSetChanged();
 				} else if (appInfo.equals(AppInfo.BACK)) {
 					selectApps();
+				} else if ((opener != null) && (CarSite.of(appInfo.pkg) != null)) {
+					opener.open(CarSite.of(appInfo.pkg), null);
 				} else {
 					try {
 						var intent = new Intent(Intent.ACTION_MAIN);
 						intent.addCategory(Intent.CATEGORY_LAUNCHER);
 						intent.setClassName(appInfo.pkg, appInfo.name);
 						intent.setFlags(FLAG_ACTIVITY_NEW_TASK);
+						if (opener != null) {
+							opener.open(null, intent);
+							return;
+						}
 						intent.putExtra(INTENT_EXTRA_MODE, HostedMirror.mode());
 						FermataApplication.get().startActivity(intent);
 						// The other mirror has set the rotation already

@@ -44,9 +44,6 @@ import me.aap.utils.log.Log;
 public class MirrorActivity extends CarActivity implements SurfaceHolder.Callback {
 	private MirrorDisplay md;
 	private SurfaceContainer sc;
-	private CarFace face;
-	private final Runnable onHome = this::updateFace;
-	private ToolBar toolBar;
 
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
@@ -71,33 +68,13 @@ public class MirrorActivity extends CarActivity implements SurfaceHolder.Callbac
 		s.setLayoutParams(new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));
 		s.getHolder().addCallback(this);
 		v.addView(s);
-		toolBar = tb;
-		try {
-			face = new CarFace(new ContextThemeWrapper(this, R.style.AppTheme_Dark));
-			v.addView(face, new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));
-		} catch (Exception err) {
-			// The phone's own home is still there, mirrored
-			Log.e(err, "Failed to draw RaOS Auto's own screen");
-			face = null;
-		}
 		v.addView(tb);
 		v.setLayoutParams(new ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT));
 		setContentView(v);
-		LauncherActivity.setOnChange(onHome);
-		updateFace();
-	}
-
-	private void updateFace() {
-		if (face == null) return;
-		face.show(md.isRunning() && (LauncherActivity.getActiveInstance() != null));
-		if (face.isOn()) toolBar.setVisibility(View.GONE);
-		else toolBar.show();
 	}
 
 	@Override
 	public void onDestroy() {
-		LauncherActivity.clearOnChange(onHome);
-		face = null;
 		md.release();
 		md = null;
 		super.onDestroy();
@@ -112,7 +89,6 @@ public class MirrorActivity extends CarActivity implements SurfaceHolder.Callbac
 	@Override
 	public void onPause() {
 		super.onPause();
-		if (MirrorServiceFS.sc != null) md.setSurface(MirrorServiceFS.sc);
 	}
 
 	@Override

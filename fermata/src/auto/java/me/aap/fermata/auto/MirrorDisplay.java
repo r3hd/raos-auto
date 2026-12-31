@@ -96,6 +96,7 @@ public class MirrorDisplay {
 	private Overlay overlay;
 	private PhoneRemote remote;
 	private AutoFullscreen fullscreen;
+	private Runnable onStop;
 	private Metrics lMetrics;
 	private Metrics pMetrics;
 	private float dx;
@@ -172,6 +173,11 @@ public class MirrorDisplay {
 		if ((sc == null) || !session.isDone() || session.isDoneNotFailed()) return;
 		drawMsg(R.string.raos_connecting);
 		createSession();
+	}
+
+	/** Told when the phone's screen is no longer shared. */
+	void setOnStop(@Nullable Runnable r) {
+		onStop = r;
 	}
 
 	boolean isRunning() {
@@ -320,6 +326,10 @@ public class MirrorDisplay {
 				var lp =
 						new WindowManager.LayoutParams(MATCH_PARENT, MATCH_PARENT, TYPE_APPLICATION_OVERLAY,
 								OVERLAY_FLAGS, PixelFormat.TRANSPARENT);
+				// The window over the phone holds it the way the car's screen lies, whichever way the
+				// phone stands and whatever the app in front would like
+				lp.screenOrientation =
+						(mode == 1) ? SCREEN_ORIENTATION_SENSOR_LANDSCAPE : SCREEN_ORIENTATION_SENSOR_PORTRAIT;
 				var overlay = new Overlay(app);
 				wm.addView(overlay, lp);
 				this.overlay = overlay;
@@ -385,6 +395,7 @@ public class MirrorDisplay {
 
 		var amgr = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
 		if (amgr != null) AudioManagerCompat.abandonAudioFocusRequest(amgr, audioFocusReq);
+		if (onStop != null) app.getHandler().post(onStop);
 	}
 
 	private void noSession() {
@@ -626,12 +637,11 @@ public class MirrorDisplay {
 		@Override
 		public boolean onTouchEvent(MotionEvent event) {
 			if (event.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER) return false;
-			Log.d("Temporary restoring brightness and rotation due to event ", event);
+			Log.d("Temporary restoring brightness due to event ", event);
 			dimAndRotate.schedule(30000);
 			if (remote != null) remote.expand();
 			var ctx = getContext();
 			restoreBrightness(ctx);
-			restoreAccelRotation(ctx);
 			return false;
 		}
 	}

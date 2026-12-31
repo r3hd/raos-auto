@@ -17,7 +17,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -78,8 +77,7 @@ public class RaosHomeActivity extends Activity {
 		col.setPadding(pad, dp(40), pad, pad);
 		scroll.addView(col);
 
-		var logo = new ImageView(this);
-		logo.setImageResource(R.drawable.raos_logo);
+		var logo = new LogoView(this);
 		var llp = new LinearLayout.LayoutParams(dp(240), dp(132));
 		llp.gravity = Gravity.CENTER_HORIZONTAL;
 		logo.setLayoutParams(llp);
@@ -97,12 +95,49 @@ public class RaosHomeActivity extends Activity {
 		sub.setPadding(0, 0, 0, dp(28));
 		col.addView(sub);
 
+		// Shown only when a newer version is there; installed the way the car asks for at once
+		var update = button("", true);
+		update.setBackground(round(ACCENT, dp(14), 0));
+		update.setVisibility(View.GONE);
+		var ulp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+		ulp.bottomMargin = dp(12);
+		col.addView(update, ulp);
+		SelfInstall.checkUpdate(v -> {
+			update.setText(getString(R.string.raos_update, v));
+			update.setVisibility(View.VISIBLE);
+			update.setOnClickListener(b -> SelfInstall.update(this, p -> update.setText(
+					(p < 0) || (p >= 100) ? getString(R.string.raos_update, v) :
+							getString(R.string.raos_updating, p))));
+		});
+
 		var apps = button(getString(R.string.raos_choose_apps), true);
 		apps.setBackground(round(ACCENT, dp(14), 0));
 		apps.setOnClickListener(v -> startActivity(new Intent(this, RaosAppsActivity.class)));
 		var plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
 		plp.bottomMargin = dp(28);
 		col.addView(apps, plp);
+
+		var signTitle = text(getString(R.string.raos_sign_in), 14, TEXT_SECONDARY, true);
+		signTitle.setPadding(dp(4), 0, dp(4), dp(4));
+		col.addView(signTitle);
+		var signWhy = text(getString(R.string.raos_sign_in_why), 13, TEXT_TERTIARY, false);
+		signWhy.setPadding(dp(4), 0, dp(4), dp(10));
+		col.addView(signWhy);
+		var sites = new LinearLayout(this);
+		for (var s : CarSite.values()) {
+			if (s.url == null) continue;
+			var b = button(s.label, false);
+			b.setPadding(dp(4), 0, dp(4), 0);
+			b.setOnClickListener(v -> startActivity(new Intent(this, SignInActivity.class)
+					.putExtra(SignInActivity.EXTRA_SITE, s.name())));
+			var blp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+			if (sites.getChildCount() > 0) blp.setMarginStart(dp(8));
+			sites.addView(b, blp);
+		}
+		var slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+				ViewGroup.LayoutParams.WRAP_CONTENT);
+		slp.bottomMargin = dp(28);
+		col.addView(sites, slp);
 
 		var section = text(getString(R.string.raos_permissions), 14, TEXT_SECONDARY, true);
 		section.setPadding(dp(4), 0, dp(4), dp(4));
