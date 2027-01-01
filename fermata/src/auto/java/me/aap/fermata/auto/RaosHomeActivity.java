@@ -26,6 +26,7 @@ import androidx.core.app.NotificationManagerCompat;
 import java.util.ArrayList;
 import java.util.List;
 
+import me.aap.fermata.BuildConfig;
 import me.aap.fermata.R;
 import me.aap.fermata.media.service.MediaSessionListener;
 
@@ -218,7 +219,7 @@ public class RaosHomeActivity extends Activity {
 		var spacer = new View(this);
 		col.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
 
-		var foot = text(getString(R.string.raos_based_on), 11,
+		var foot = text(getString(R.string.raos_licence, BuildConfig.VERSION_NAME), 11,
 				TEXT_TERTIARY, false);
 		foot.setGravity(Gravity.CENTER);
 		foot.setPadding(0, dp(28), 0, 0);

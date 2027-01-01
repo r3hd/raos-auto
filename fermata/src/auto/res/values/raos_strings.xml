@@ -16,7 +16,7 @@
     <string name="raos_app_info">App info settings</string>
     <string name="raos_enable">Turn on</string>
     <string name="raos_enabled">✓ On</string>
-    <string name="raos_based_on">Based on Fermata Auto · GPL-3.0 licence · github.com/r3hd/raos-auto</string>
+    <string name="raos_licence">RaOS Auto %1$s · GPL-3.0 licence</string>
     <string name="raos_add">Add</string>
     <string name="raos_back">Back</string>
     <string name="raos_added">✓ Added</string>

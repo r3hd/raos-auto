@@ -1,3 +1,5 @@
+# Builds only. The release is published by hand from the tested file, titled "RaOS Auto X.Y.Z":
+# the app reads its newest version from that title.
 name: Build RaOS Auto
 
 on:
@@ -6,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-${{ github.ref }}
@@ -55,13 +57,3 @@ jobs:
         with:
           name: RaOS-Auto
           path: dist/RaOS-Auto.apk
-
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: RaOS Auto (latest)
-          body: "RaOS Auto, based on Fermata Auto by Andrey Pavlenko (GPL-3.0). Install RaOS-Auto.apk on the phone."
-          prerelease: false
-          make_latest: true
-          files: dist/RaOS-Auto.apk

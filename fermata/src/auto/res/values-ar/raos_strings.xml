@@ -16,7 +16,7 @@
     <string name="raos_app_info">إعدادات معلومات التطبيق</string>
     <string name="raos_enable">فعّل</string>
     <string name="raos_enabled">✓ مفعّل</string>
-    <string name="raos_based_on">مبني على Fermata Auto · رخصة GPL-3.0 · github.com/r3hd/raos-auto</string>
+    <string name="raos_licence">RaOS Auto %1$s · رخصة GPL-3.0</string>
     <string name="raos_add">إضافة</string>
     <string name="raos_back">رجوع</string>
     <string name="raos_added">✓ مضاف</string>
