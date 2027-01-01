@@ -20,6 +20,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
+import android.graphics.BitmapFactory;
 import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -43,6 +44,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.LinearLayoutCompat;
 import androidx.core.content.res.ResourcesCompat;
+import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
@@ -210,44 +212,6 @@ public class LauncherActivity extends AppCompatActivity {
 		}
 	}
 
-	/** A site's tile where its app is not on the phone. */
-	private static final class SiteIcon extends Drawable {
-		private final android.graphics.Paint paint =
-				new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-		private final CarSite site;
-
-		SiteIcon(CarSite site, Typeface font) {
-			this.site = site;
-			paint.setTypeface(font);
-			paint.setTextAlign(android.graphics.Paint.Align.CENTER);
-		}
-
-		@Override
-		public void draw(@NonNull android.graphics.Canvas c) {
-			var b = getBounds();
-			float s = Math.min(b.width(), b.height());
-			paint.setColor(site.color);
-			c.drawRoundRect(b.left, b.top, b.right, b.bottom, s * 0.23f, s * 0.23f, paint);
-			paint.setColor(0xFFFFFFFF);
-			paint.setTextSize(s * 0.5f);
-			c.drawText(Objects.requireNonNull(site.label).substring(0, 1), b.exactCenterX(),
-					b.exactCenterY() - (paint.ascent() + paint.descent()) / 2, paint);
-		}
-
-		@Override
-		public void setAlpha(int alpha) {
-		}
-
-		@Override
-		public void setColorFilter(@Nullable android.graphics.ColorFilter f) {
-		}
-
-		@Override
-		public int getOpacity() {
-			return android.graphics.PixelFormat.TRANSLUCENT;
-		}
-	}
-
 	private static final class AppListView extends RecyclerView {
 		private final List<AppInfo> apps;
 		private SelectAppInfo[] selectApps;
@@ -311,7 +275,7 @@ public class LauncherActivity extends AppCompatActivity {
 				if (site != null) {
 					// Runs in the car: the app need not be on the phone
 					var name = (app.length() > site.pkg.length()) ? app.substring(site.pkg.length() + 1) : "";
-					apps.add(new AppInfo(site.pkg, name, site.label, siteIcon(pm, site)));
+					apps.add(new AppInfo(site.pkg, name, site.label, siteIcon(site)));
 					continue;
 				}
 				for (var info : allApps) {
@@ -343,13 +307,13 @@ public class LauncherActivity extends AppCompatActivity {
 			return apps;
 		}
 
-		/** The app's own icon where the phone has it, and otherwise its first letter on its colour. */
-		private Drawable siteIcon(PackageManager pm, CarSite site) {
-			try {
-				return pm.getApplicationIcon(site.pkg);
-			} catch (PackageManager.NameNotFoundException ignore) {
-				return new SiteIcon(site, font);
-			}
+		/** The service's own icon, the same whether or not its app is on the phone. */
+		private Drawable siteIcon(CarSite site) {
+			var image = BitmapFactory.decodeResource(getResources(), site.icon);
+			var icon = RoundedBitmapDrawableFactory.create(getResources(), image);
+			icon.setCornerRadius(icon.getIntrinsicWidth() * 0.23f);
+			icon.setAntiAlias(true);
+			return icon;
 		}
 
 		@SuppressLint("NotifyDataSetChanged")

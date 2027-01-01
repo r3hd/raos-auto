@@ -1,5 +1,6 @@
 package me.aap.fermata.auto;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 
 import me.aap.fermata.R;
@@ -9,24 +10,29 @@ import me.aap.fermata.R;
  * own account. Nothing here comes from the phone's screen, or needs the app on the phone.
  */
 enum CarSite {
-	YOUTUBE("com.google.android.youtube", "YouTube", "https://m.youtube.com", 0xFFFF0033),
-	NETFLIX("com.netflix.mediaclient", "Netflix", "https://www.netflix.com/browse", 0xFFE50914),
-	SHAHID("net.mbc.shahid", "Shahid", "https://shahid.mbc.net/", 0xFF1BB8A6),
+	YOUTUBE("com.google.android.youtube", "YouTube", "https://m.youtube.com",
+			R.drawable.raos_site_youtube),
+	NETFLIX("com.netflix.mediaclient", "Netflix", "https://www.netflix.com/browse",
+			R.drawable.raos_site_netflix),
+	SHAHID("net.mbc.shahid", "Shahid", "https://shahid.mbc.net/", R.drawable.raos_site_shahid),
 	/** Fermata's own player: files, favourites, playlists and the browser. */
-	PLAYER("raos.player", null, null, 0xFF7C3AED);
+	PLAYER("raos.player", null, null, R.drawable.raos_player);
 
 	final String pkg;
 	@Nullable
 	final String label;
 	@Nullable
 	final String url;
-	final int color;
+	/** The service's own icon, kept here so that it shows without the app on the phone. */
+	@DrawableRes
+	final int icon;
 
-	CarSite(String pkg, @Nullable String label, @Nullable String url, int color) {
+	CarSite(String pkg, @Nullable String label, @Nullable String url,
+					@DrawableRes int icon) {
 		this.pkg = pkg;
 		this.label = label;
 		this.url = url;
-		this.color = color;
+		this.icon = icon;
 	}
 
 	int fragment() {
