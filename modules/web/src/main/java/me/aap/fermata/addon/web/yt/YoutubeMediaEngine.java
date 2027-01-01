@@ -305,6 +305,16 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 			super(id, parent, resource);
 		}
 
+		/**
+		 * Next, previous and the end are only commands, with addresses that lead to no media. Reading
+		 * those over the network, until it failed, held the first press of each button for seconds.
+		 */
+		@NonNull
+		@Override
+		protected FutureSupplier<MediaMetadataCompat> loadMeta() {
+			return completed(new MediaMetadataCompat.Builder().build());
+		}
+
 		@Override
 		public boolean isSeekable() {
 			return true;
