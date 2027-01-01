@@ -388,7 +388,16 @@ public class YoutubeWebView extends FermataWebView {
 				  const p = document.querySelector('#movie_player') || document.querySelector('.html5-video-player');
 				  const fn = '%s';
 				  if (!p || (typeof p[fn] !== 'function')) return false;
+				  const id = () => p.getVideoData && p.getVideoData().video_id;
+				  const was = id();
 				  p[fn]();
+				  // A live stream has no next video, and the player just goes on: open the first suggestion
+				  if (fn === 'nextVideo') setTimeout(() => {
+				    if (!was || (id() !== was) || ![1, 2].includes(p.getPlayerState())) return;
+				    const next = [...document.querySelectorAll('a[href^="/watch"]')]
+				      .find(a => !a.href.includes(was));
+				    if (next) next.click();
+				  }, 1500);
 				  return true;
 				})();
 				""".formatted(next ? "nextVideo" : "previousVideo"), r -> {

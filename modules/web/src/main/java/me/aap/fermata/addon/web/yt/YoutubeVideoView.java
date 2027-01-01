@@ -7,7 +7,6 @@ import android.util.AttributeSet;
 import android.view.SurfaceView;
 import android.widget.FrameLayout;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import me.aap.fermata.ui.view.VideoInfoView;
@@ -25,13 +24,13 @@ public class YoutubeVideoView extends VideoView {
 	@Override
 	protected void init(Context context) {
 		addView(new FrameLayout(context), new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));
-		addInfoView(context);
 	}
 
-	@NonNull
+	/** None: it would cover the video with a generic icon and an internal name, not YouTube's. */
+	@Nullable
 	@Override
 	public VideoInfoView getVideoInfoView() {
-		return (VideoInfoView) getChildAt(1);
+		return null;
 	}
 
 	@Nullable
